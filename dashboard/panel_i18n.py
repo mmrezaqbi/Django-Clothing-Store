@@ -623,6 +623,34 @@ TEXTS.update({
         "The file is too big (images 10 MB, videos 100 MB).", "حجم الملف أكبر من المسموح (الصور 10 ميغابايت والفيديو 100)."),
 })
 
+TEXTS.update({
+    'رنگ\u200cبندی قالب': ('Theme colors', 'ألوان القالب'),
+    'کد رنگ باید مثل #1A2B3C باشد.': ('Enter a color like #1A2B3C.', 'أدخل لونًا مثل #1A2B3C.'),
+    'پس\u200cزمینهٔ سایت': ('Site background', 'خلفية الموقع'),
+    'پس\u200cزمینهٔ بخش\u200cهای روشن': ('Light sections background', 'خلفية الأقسام الفاتحة'),
+    'پس\u200cزمینهٔ کارت\u200cها و منوها': ('Cards and boxes background', 'خلفية البطاقات'),
+    'متن اصلی': ('Body text', 'النص الأساسي'),
+    'تیترها': ('Headings', 'العناوين'),
+    'متن دکمه\u200cها': ('Button text', 'نص الأزرار'),
+    'پس\u200cزمینهٔ نوار بالا': ('Top bar background', 'خلفية الشريط العلوي'),
+    'متن نوار بالا': ('Top bar text', 'نص الشريط العلوي'),
+    'پس\u200cزمینهٔ هدر': ('Header background', 'خلفية الرأس'),
+    'نام سایت و آیکون\u200cهای هدر': ('Header name and icons', 'اسم الموقع وأيقونات الرأس'),
+    'پس\u200cزمینهٔ نوار منو': ('Menu bar background', 'خلفية شريط القائمة'),
+    'لینک\u200cهای منو (دسکتاپ)': ('Menu links (desktop)', 'روابط القائمة (سطح المكتب)'),
+    'لینک فعال و هاور منو': ('Menu hover and active link', 'الرابط النشط في القائمة'),
+    'پس\u200cزمینهٔ زیرمنو و منوی موبایل': ('Dropdown and mobile menu background', 'خلفية القوائم المنسدلة'),
+    'متن زیرمنو و منوی موبایل': ('Dropdown and mobile menu text', 'نص القوائم المنسدلة'),
+    'هاور زیرمنو': ('Dropdown hover', 'تمرير القوائم المنسدلة'),
+    'پس\u200cزمینهٔ فوتر': ('Footer background', 'خلفية التذييل'),
+    'متن و لینک\u200cهای فوتر': ('Footer text and links', 'نص وروابط التذييل'),
+    'تیترهای فوتر': ('Footer headings', 'عناوين التذييل'),
+    'رنگ تأکیدی فوتر (هاور و آیکون)': ('Footer accent (hover and icons)', 'لون التمييز في التذييل'),
+    'آیکون روی رنگ تأکیدی فوتر': ('Icon on footer accent', 'الأيقونة فوق لون التمييز'),
+    'پس\u200cزمینهٔ نوار پایین موبایل': ('Mobile bottom bar background', 'خلفية الشريط السفلي للجوال'),
+    'متن نوار پایین موبایل': ('Mobile bottom bar text', 'نص الشريط السفلي للجوال'),
+})
+
 
 def t(text, lang=None):
     """`text` (Persian) in the panel's language; unknown texts are returned unchanged."""

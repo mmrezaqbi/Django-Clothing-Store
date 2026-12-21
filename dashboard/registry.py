@@ -14,6 +14,8 @@ from shop.models import (Category, Color, Product, ProductImage, ProductPrice, P
                          SizeChartRow, Garment)
 
 from .links import LinkPickerWidget
+from .theme import FIELDS as THEME_FIELDS
+from .widgets_color import ColorInput
 from .models import (AboutFeature, AboutPage, AboutStat, AboutTestimonial, Announcement, FooterColumn, MenuItem,
                      SitePage, SiteSettings, SocialLink)
 
@@ -67,6 +69,11 @@ SEO = ("slug", "seo_title", "meta_description", "focus_keyword")
 SEO_FULL = SEO[:3] + ("focus_keyword", "focus_keyword_synonyms", "related_keywords", "related_keywords_synonyms")
 T3 = lambda b: tuple(f"{b}_{c}" for c in ("fa", "en", "ar"))
 EN_AR = lambda *bases: tuple(f"{b}_{c}" for b in bases for c in ("en", "ar"))   # shop translations (Persian = plain field)
+
+
+def _theme_form(form):
+    for name in THEME_FIELDS:
+        form.fields[name].widget = ColorInput(attrs={"class": "p-input"})
 
 
 def _header_parent(form):
@@ -233,9 +240,10 @@ RESOURCES = [
              )),
 
     Resource("settings", SiteSettings, "تنظیمات کلی سایت", "bi-sliders2", columns=(), singleton=True,
-             can_add=False, can_delete=False, superuser_fields=("head_code", "body_end_code"),
+             can_add=False, can_delete=False, superuser_fields=("head_code", "body_end_code"), hook=_theme_form,
              fieldsets=(
-                 ("نام و لوگو", T3("site_name") + T3("tagline") + ("logo", "show_logo_text", "logo_height", "favicon", "accent_color")),
+                 ("نام و لوگو", T3("site_name") + T3("tagline") + ("logo", "show_logo_text", "logo_height", "favicon")),
+                 ("رنگ‌بندی قالب", THEME_FIELDS),
                  ("هدر", ("topbar_enabled",) + T3("topbar_help_text") + ("show_search", "show_currency_switcher", "show_language_switcher")),
                  ("تماس", ("phone", "email") + T3("address") + T3("working_hours")),
                  ("فوتر", ("footer_logo", "footer_logo_height", "show_footer_logo_text") + T3("footer_about") + T3("copyright") + ("show_template_credit",)),

@@ -13,6 +13,8 @@ from django.utils.translation import get_language, override
 
 from config.sanitizer import sanitize_html
 
+from .theme import theme_css
+
 LANGS = ("fa", "en", "ar")
 LANG_LABELS = {"fa": "فارسی", "en": "English", "ar": "العربية"}
 
@@ -39,6 +41,13 @@ def trio(label, field=models.CharField, **kw):
     return tuple(field(f"{label} ({LANG_LABELS[c]})", **kw) for c in LANGS)
 
 
+HEX_COLOR = RegexValidator(r"^#[0-9a-fA-F]{6}$", "کد رنگ باید مثل #1A2B3C باشد.")
+
+
+def color_field(label):
+    return models.CharField(label, max_length=7, blank=True, validators=[HEX_COLOR])
+
+
 class SiteSettings(models.Model):
     """Single row (pk=1) with everything global about the site."""
     # Brand
@@ -48,8 +57,33 @@ class SiteSettings(models.Model):
     show_logo_text = models.BooleanField("نمایش نام سایت کنار لوگو", default=True)
     logo_height = models.PositiveSmallIntegerField("ارتفاع لوگو (پیکسل)", default=44)
     favicon = models.ImageField("فاویکون", upload_to="site/", null=True, blank=True)
-    accent_color = models.CharField("رنگ اصلی سایت", max_length=7, blank=True,
+    accent_color = models.CharField("رنگ اصلی سایت", max_length=7, blank=True, validators=[HEX_COLOR],
                                     help_text="مثل #C9A45C. خالی = رنگ پیش‌فرض قالب")
+
+    # Theme colors (empty = template default); CSS rules are in dashboard/theme.py
+    color_background = color_field("پس‌زمینهٔ سایت")
+    color_section = color_field("پس‌زمینهٔ بخش‌های روشن")
+    color_surface = color_field("پس‌زمینهٔ کارت‌ها و منوها")
+    color_text = color_field("متن اصلی")
+    color_heading = color_field("تیترها")
+    color_button_text = color_field("متن دکمه‌ها")
+    color_topbar_bg = color_field("پس‌زمینهٔ نوار بالا")
+    color_topbar_text = color_field("متن نوار بالا")
+    color_header_bg = color_field("پس‌زمینهٔ هدر")
+    color_header_text = color_field("نام سایت و آیکون‌های هدر")
+    color_nav_bg = color_field("پس‌زمینهٔ نوار منو")
+    color_nav_text = color_field("لینک‌های منو (دسکتاپ)")
+    color_nav_hover = color_field("لینک فعال و هاور منو")
+    color_dropdown_bg = color_field("پس‌زمینهٔ زیرمنو و منوی موبایل")
+    color_dropdown_text = color_field("متن زیرمنو و منوی موبایل")
+    color_dropdown_hover = color_field("هاور زیرمنو")
+    color_footer_bg = color_field("پس‌زمینهٔ فوتر")
+    color_footer_text = color_field("متن و لینک‌های فوتر")
+    color_footer_heading = color_field("تیترهای فوتر")
+    color_footer_accent = color_field("رنگ تأکیدی فوتر (هاور و آیکون)")
+    color_footer_accent_text = color_field("آیکون روی رنگ تأکیدی فوتر")
+    color_mobilebar_bg = color_field("پس‌زمینهٔ نوار پایین موبایل")
+    color_mobilebar_text = color_field("متن نوار پایین موبایل")
 
     # SEO defaults
     home_seo_title_fa, home_seo_title_en, home_seo_title_ar = trio(
@@ -127,6 +161,10 @@ class SiteSettings(models.Model):
     footer_about = i18n("footer_about")
     copyright_text = i18n("copyright")
     maintenance_message = i18n("maintenance_message")
+
+    @property
+    def theme_css(self):
+        return mark_safe(theme_css(self))     # safe: theme_css only emits validated hex values
 
     @property
     def working_hours_lines(self):

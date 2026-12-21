@@ -79,7 +79,7 @@
   <link href="{% static 'css/mobile-footer.css' %}" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/mobile-popups.css' %}">
   {% block extra_css %}{% endblock %}
-  {% if site.accent_color %}<style>:root{--accent-color:{{ site.accent_color }}}</style>{% endif %}
+  {% if site.theme_css %}<style>{{ site.theme_css }}</style>{% endif %}
   {% block jsonld %}{% endblock %}
   {{ site.head_code|safe }}
 

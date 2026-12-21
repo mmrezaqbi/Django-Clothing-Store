@@ -114,6 +114,8 @@ class SmsTemplate(models.Model):
             if field not in PLACEHOLDERS or spec or conv:
                 raise ValidationError({"text": f"متغیر «{{{field}}}» مجاز نیست. متغیرهای مجاز: "
                                                + " ".join("{%s}" % k for k in PLACEHOLDERS)})
+            if field == "tracking_url" and self.body_id.strip():
+                raise ValidationError({"text": "در قالب خط خدماتی (bodyId) لینک مجاز نیست؛ {tracking_url} را حذف کنید."})
 
     def render(self, values):
         """(full text, ';'-separated variables for a shared-line template) for a dict of placeholder values."""

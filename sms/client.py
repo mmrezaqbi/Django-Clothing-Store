@@ -80,3 +80,4 @@ class MelipayamakClient:
 
     def get_credit(self):
         return self._value(self._post("GetCredit", {}))
+BASE_NUMBER_ERRORS = PATTERN_ERRORS

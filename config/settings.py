@@ -55,7 +55,7 @@ SMS_VERIFY_BODY_ID = os.environ.get('SMS_VERIFY_BODY_ID', '').strip()
 SMS_CODE_TEXT = os.environ.get('SMS_CODE_TEXT', 'کد تایید بابک راد: {code}')
 # Languages in which customers register / sign in with a mobile number + SMS code (the others use e-mail only).
 # The code pages are written in Persian. PHONE_AUTH_LANGUAGES=fa limits it to the Persian site.
-PHONE_AUTH_LANGUAGES = [c.strip() for c in os.environ.get('PHONE_AUTH_LANGUAGES', 'fa,en,ar').split(',') if c.strip()]
+PHONE_AUTH_LANGUAGES = [c.strip() for c in os.environ.get('PHONE_AUTH_LANGUAGES', 'fa').split(',') if c.strip()]
 
 
 # --- اتصال انبار Fibonacci -------------------------------------------------------------------------------
@@ -64,7 +64,7 @@ FIBONACCI_API_SECRET = os.environ.get('FIBONACCI_API_SECRET', '').strip()
 # اختیاری: فقط همین IPها (IP سرور انبار، با ویرگول). خالی = بدون محدودیت.
 FIBONACCI_API_ALLOWED_IPS = [i.strip() for i in os.environ.get('FIBONACCI_API_ALLOWED_IPS', '').split(',') if i.strip()]
 
-
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Application definition
 
 INSTALLED_APPS = [
@@ -114,6 +114,8 @@ MIDDLEWARE = [
 import django  # noqa: E402
 if django.VERSION >= (6, 0):
     MIDDLEWARE.append('django.middleware.csp.ContentSecurityPolicyMiddleware')
+
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 ROOT_URLCONF = 'config.urls'
 

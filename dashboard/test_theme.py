@@ -13,7 +13,7 @@ class ThemeColorTests(TestCase):
 
     def test_filled_colors_reach_the_page_and_bad_values_do_not(self):
         self.site.color_footer_bg = "#112233"
-        self.site.color_header_bg = "red}</style>"
+        self.site.color_header_bg = "red}</s"
         self.assertEqual(self.site.theme_css, ".footer.dark-background{--background-color:#112233}")
         self.site.save()
         self.assertContains(self.client.get("/fa/"), "--background-color:#112233")

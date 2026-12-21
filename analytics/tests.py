@@ -21,6 +21,13 @@ class TrackingTests(TestCase):
         with translation.override("fa"):
             return reverse("home")
 
+    def hit(self, path=None, **data):
+        self.get(self.home())                      # sets the session cookie, like a real visit
+        session = self.client.session
+        session.save()
+        self.client.cookies["sessionid"] = session.session_key
+        return self.client.post("/analytics/hit/", {"path": path or self.home(), **data}, HTTP_USER_AGENT=CHROME_PC)
+
     def test_device_and_browser_detection(self):
         self.assertEqual(detect_device(IPHONE), "mobile")
         self.assertEqual(detect_device(CHROME_PC), "desktop")
@@ -28,15 +35,15 @@ class TrackingTests(TestCase):
         self.assertEqual(detect_browser(IPHONE), "Safari")
 
     def test_page_view_is_recorded_without_personal_data(self):
-        self.get(self.home(), HTTP_REFERER="https://www.google.com/search?q=x")
+        self.hit(referrer="https://www.google.com/search?q=x")
         view = PageView.objects.get()
         self.assertEqual(view.referrer_host, "www.google.com")
         self.assertEqual(len(view.visitor), 16)
         self.assertEqual(view.language, "fa")
 
     def test_same_visitor_across_pages(self):
-        self.get(self.home())
-        self.get(self.home())
+        self.hit()
+        self.hit("/fa/cart/")
         self.assertEqual(PageView.objects.count(), 2)
         self.assertEqual(PageView.objects.values("visitor").distinct().count(), 1)
 

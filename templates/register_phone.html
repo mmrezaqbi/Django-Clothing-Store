@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% load i18n %}
+{# Registration of the Persian site: mobile number -> SMS code -> name and password. The text is Persian on purpose. #}
+{% block title %}{% trans 'Register' %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
+{% block robots %}noindex, follow{% endblock %}
+{% block seo_links %}{% endblock %}
+{% block body_class %}register-page{% endblock %}
+
+{% block content %}
+  <main class="main">
+
+    <!-- Page Title -->
+    <div class="page-title light-background">
+      <div class="container d-lg-flex justify-content-between align-items-center">
+        <h1 class="mb-2 mb-lg-0">{% trans 'Register' %}</h1>
+        <nav class="breadcrumbs">
+          <ol>
+            <li><a href="{% url 'home' %}">{% trans 'Home' %}</a></li>
+            <li class="current">{% trans 'Register' %}</li>
+          </ol>
+        </nav>
+      </div>
+    </div><!-- End Page Title -->
+
+    <!-- Register Section -->
+    <section id="register" class="register section">
+
+      <div class="container" data-aos="fade-up" data-aos-delay="100">
+
+        <div class="row justify-content-center">
+          <div class="col-lg-10">
+            <div class="registration-form-wrapper">
+              <div class="form-header text-center">
+                <h2>{% trans 'Create Your Account' %}</h2>
+                {% if step == "phone" %}
+                  <p>شماره موبایل خود را وارد کنید تا کد تایید برایتان پیامک شود.</p>
+                {% elif step == "verify" %}
+                  <p>کد {{ code_length }} رقمی ارسال‌شده به <strong dir="ltr">{{ phone }}</strong> را وارد کنید.</p>
+                {% else %}
+                  <p>شماره <strong dir="ltr">{{ phone }}</strong> تایید شد. نام و رمز عبور خود را وارد کنید.</p>
+                {% endif %}
+              </div>
+
+              <div class="row">
+                <div class="col-lg-8 mx-auto">
+                  {# Django messages are already rendered by base.html #}
+                  {% if form.non_field_errors %}
+                  <div class="alert alert-danger py-2" role="alert">
+                    {% for error in form.non_field_errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                  </div>
+                  {% endif %}
+
+                  {% if step == "phone" %}
+                  <form action="{% url 'accounts:register' %}" method="post" novalidate>
+                    {% csrf_token %}
+                    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+                    <div class="form-floating mb-4">
+                      <input type="tel" class="form-control{% if form.phone.errors %} is-invalid{% endif %}" id="{{ form.phone.id_for_label }}" name="{{ form.phone.html_name }}" value="{{ form.phone.value|default_if_none:'' }}" placeholder="09123456789" dir="ltr" inputmode="numeric" autocomplete="tel" required autofocus>
+                      <label for="{{ form.phone.id_for_label }}">شماره موبایل</label>
+                      {% for error in form.phone.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="d-grid mb-4">
+                      <button type="submit" class="btn btn-register">ارسال کد تایید</button>
+                    </div>
+
+                    <div class="login-link text-center mb-2">
+                      <p><a href="{% url 'accounts:register' %}?method=email{% if next %}&amp;next={{ next|urlencode }}{% endif %}">ثبت‌نام با ایمیل</a></p>
+                    </div>
+                    <div class="login-link text-center">
+                      <p>{% trans 'Already have an account?' %} <a href="{% url 'accounts:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">{% trans 'Sign In' %}</a></p>
+                    </div>
+                  </form>
+
+                  {% elif step == "verify" %}
+                  <form action="{% url 'accounts:register_verify' %}" method="post" novalidate>
+                    {% csrf_token %}
+
+                    <div class="form-floating mb-4">
+                      <input type="text" class="form-control text-center{% if form.code.errors %} is-invalid{% endif %}" id="{{ form.code.id_for_label }}" name="{{ form.code.html_name }}" value="" placeholder="------" dir="ltr" inputmode="numeric" pattern="[0-9۰-۹٠-٩]*" maxlength="{{ code_length }}" autocomplete="one-time-code" required autofocus style="letter-spacing: .4em; font-size: 1.4rem;">
+                      <label for="{{ form.code.id_for_label }}">کد تایید</label>
+                      {% for error in form.code.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="d-grid mb-3">
+                      <button type="submit" class="btn btn-register">تایید کد</button>
+                    </div>
+                  </form>
+
+                  <form action="{% url 'accounts:register_resend' %}" method="post" class="text-center mb-3" id="resendForm">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-link p-0" id="resendBtn"{% if resend_wait %} disabled{% endif %}>ارسال دوباره کد<span id="resendTimer" data-seconds="{{ resend_wait|default:0 }}"></span></button>
+                  </form>
+
+                  <div class="login-link text-center">
+                    <p><a href="{% url 'accounts:register' %}">ویرایش شماره موبایل</a></p>
+                  </div>
+
+                  {% else %}
+                  <form action="{% url 'accounts:register_complete' %}" method="post" novalidate>
+                    {% csrf_token %}
+
+                    <div class="form-floating mb-3">
+                      <input type="text" class="form-control{% if form.full_name.errors %} is-invalid{% endif %}" id="{{ form.full_name.id_for_label }}" name="{{ form.full_name.html_name }}" value="{{ form.full_name.value|default_if_none:'' }}" placeholder="{% trans 'Full Name' %}" required autocomplete="name" autofocus>
+                      <label for="{{ form.full_name.id_for_label }}">{% trans 'Full Name' %}</label>
+                      {% for error in form.full_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="row mb-3">
+                      <div class="col-md-6">
+                        <div class="form-floating mb-3 mb-md-0">
+                          <input type="password" class="form-control{% if form.password.errors %} is-invalid{% endif %}" id="{{ form.password.id_for_label }}" name="{{ form.password.html_name }}" placeholder="{% trans 'Password' %}" required autocomplete="new-password" minlength="8">
+                          <label for="{{ form.password.id_for_label }}">{% trans 'Password' %}</label>
+                          {% for error in form.password.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div class="form-floating">
+                          <input type="password" class="form-control{% if form.confirm_password.errors %} is-invalid{% endif %}" id="{{ form.confirm_password.id_for_label }}" name="{{ form.confirm_password.html_name }}" placeholder="{% trans 'Confirm Password' %}" required autocomplete="new-password" minlength="8">
+                          <label for="{{ form.confirm_password.id_for_label }}">{% trans 'Confirm Password' %}</label>
+                          {% for error in form.confirm_password.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="form-check mb-4">
+                      <input class="form-check-input{% if form.terms.errors %} is-invalid{% endif %}" type="checkbox" id="termsCheck" name="{{ form.terms.html_name }}" required{% if form.terms.value %} checked{% endif %}>
+                      <label class="form-check-label" for="termsCheck">
+                        {# TODO: point these links to the real Terms / Privacy pages when they exist #}
+                        {% blocktrans %}I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>{% endblocktrans %}
+                      </label>
+                      {% for error in form.terms.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="d-grid mb-4">
+                      <button type="submit" class="btn btn-register">{% trans 'Create Account' %}</button>
+                    </div>
+                  </form>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="decorative-elements">
+                <div class="circle circle-1"></div>
+                <div class="circle circle-2"></div>
+                <div class="circle circle-3"></div>
+                <div class="square square-1"></div>
+                <div class="square square-2"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </section><!-- /Register Section -->
+
+  </main>
+{% endblock %}
+
+{% block extra_js %}
+  {% if step == "verify" %}
+  <script>
+    // Counts down the waiting time before a new code can be asked for.
+    (function () {
+      var timer = document.getElementById('resendTimer');
+      var button = document.getElementById('resendBtn');
+      if (!timer || !button) return;
+      var left = parseInt(timer.dataset.seconds, 10) || 0;
+      function tick() {
+        if (left > 0) {
+          timer.textContent = ' (' + left + ' ثانیه)';
+          button.disabled = true;
+          left -= 1;
+          setTimeout(tick, 1000);
+        } else {
+          timer.textContent = '';
+          button.disabled = false;
+        }
+      }
+      tick();
+    })();
+  </script>
+  {% endif %}
+{% endblock %}

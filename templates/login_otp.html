@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load i18n %}
+{# Registration of the Persian site: mobile number -> SMS code -> name and password. The text is Persian on purpose. #}
+{% block title %}ورود - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
+{% block robots %}noindex, follow{% endblock %}
+{% block seo_links %}{% endblock %}
+{% block body_class %}login-page{% endblock %}
+
+{% block content %}
+  <main class="main">
+
+    <div class="page-title light-background">
+      <div class="container d-lg-flex justify-content-between align-items-center">
+        <h1 class="mb-2 mb-lg-0">ورود با کد یکبار مصرف</h1>
+        <nav class="breadcrumbs">
+          <ol>
+            <li><a href="{% url 'home' %}">{% trans 'Home' %}</a></li>
+            <li class="current">ورود</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+    <section id="login" class="register section">
+      <div class="container" data-aos="fade-up" data-aos-delay="100">
+        <div class="row justify-content-center">
+          <div class="col-lg-10">
+            <div class="registration-form-wrapper">
+              <div class="form-header text-center">
+                <h2>ورود به حساب کاربری</h2>
+                {% if step == "phone" %}
+                  <p>شماره موبایل حساب خود را وارد کنید تا کد ورود برایتان پیامک شود.</p>
+                {% else %}
+                  <p>کد {{ code_length }} رقمی ارسال‌شده به <strong dir="ltr">{{ phone }}</strong> را وارد کنید.</p>
+                {% endif %}
+              </div>
+
+              <div class="row">
+                <div class="col-lg-8 mx-auto">
+                  {% if form.non_field_errors %}
+                  <div class="alert alert-danger py-2" role="alert">
+                    {% for error in form.non_field_errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                  </div>
+                  {% endif %}
+
+                  {% if step == "phone" %}
+                  <form action="{% url 'accounts:login_otp' %}" method="post" novalidate>
+                    {% csrf_token %}
+                    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+                    <div class="form-floating mb-4">
+                      <input type="tel" class="form-control{% if form.phone.errors %} is-invalid{% endif %}" id="{{ form.phone.id_for_label }}" name="{{ form.phone.html_name }}" value="{{ form.phone.value|default_if_none:'' }}" placeholder="09123456789" dir="ltr" inputmode="numeric" autocomplete="tel" required autofocus>
+                      <label for="{{ form.phone.id_for_label }}">شماره موبایل</label>
+                      {% for error in form.phone.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="d-grid mb-4">
+                      <button type="submit" class="btn btn-register">ارسال کد ورود</button>
+                    </div>
+                  </form>
+                  <div class="login-link text-center">
+                    <p><a href="{% url 'accounts:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">ورود با رمز عبور</a></p>
+                  </div>
+
+                  {% else %}
+                  <form action="{% url 'accounts:login_otp_verify' %}" method="post" novalidate>
+                    {% csrf_token %}
+                    <div class="form-floating mb-4">
+                      <input type="text" class="form-control text-center{% if form.code.errors %} is-invalid{% endif %}" id="{{ form.code.id_for_label }}" name="{{ form.code.html_name }}" value="" placeholder="------" dir="ltr" inputmode="numeric" pattern="[0-9۰-۹٠-٩]*" maxlength="{{ code_length }}" autocomplete="one-time-code" required autofocus style="letter-spacing: .4em; font-size: 1.4rem;">
+                      <label for="{{ form.code.id_for_label }}">کد ورود</label>
+                      {% for error in form.code.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="d-grid mb-3">
+                      <button type="submit" class="btn btn-register">ورود</button>
+                    </div>
+                  </form>
+                  <form action="{% url 'accounts:login_otp_resend' %}" method="post" class="text-center mb-3">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-link p-0" id="resendBtn"{% if resend_wait %} disabled{% endif %}>ارسال دوباره کد<span id="resendTimer" data-seconds="{{ resend_wait|default:0 }}"></span></button>
+                  </form>
+                  <div class="login-link text-center">
+                    <p><a href="{% url 'accounts:login_otp' %}">ویرایش شماره موبایل</a> | <a href="{% url 'accounts:login' %}">ورود با رمز عبور</a></p>
+                  </div>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+{% endblock %}
+
+{% block extra_js %}
+  {% if step == "verify" %}
+  <script>
+    // Counts down the waiting time before a new code can be asked for.
+    (function () {
+      var timer = document.getElementById('resendTimer');
+      var button = document.getElementById('resendBtn');
+      if (!timer || !button) return;
+      var left = parseInt(timer.dataset.seconds, 10) || 0;
+      function tick() {
+        if (left > 0) {
+          timer.textContent = ' (' + left + ' ثانیه)';
+          button.disabled = true;
+          left -= 1;
+          setTimeout(tick, 1000);
+        } else {
+          timer.textContent = '';
+          button.disabled = false;
+        }
+      }
+      tick();
+    })();
+  </script>
+  {% endif %}
+{% endblock %}

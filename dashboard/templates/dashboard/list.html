@@ -1,0 +1,75 @@
+{% extends "dashboard/base.html" %}
+{% load panel_i18n %}
+{% block title %}{{ res.title|pt }}{% endblock %}
+{% block heading %}<i class="bi {{ res.icon }}"></i> {{ res.title|pt }}{% endblock %}
+{% block content %}
+<section class="panel">
+  <form class="toolbar" method="get">
+    {% if res.search %}<input class="p-input" type="search" name="q" value="{{ q }}" placeholder="{{ 'جست‌وجو…'|pt }}">{% endif %}
+    {% for f in filters %}
+    <select class="p-input" name="{{ f.name }}" onchange="this.form.submit()"><option value="">{{ f.label }}: {{ "همه"|pt }}</option>
+      {% for v, t in f.opts %}<option value="{{ v }}" {% if v == f.val %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+    {% endfor %}
+    <button class="btn ghost sm" type="submit"><i class="bi bi-search"></i>{{ "اعمال"|pt }}</button>
+    {% if share_count %}<button class="btn ghost sm" type="button" id="copyLinks" data-done="{% ptf 'لینک {n} محصول کپی شد' n=share_count %}" data-fail="{{ 'کپی نشد؛ متن زیر را دستی کپی کنید.'|pt }}"><i class="bi bi-clipboard"></i><span>{{ "کپی لینک همهٔ محصولات"|pt }}</span></button>{% endif %}
+    {% if can_add %}<a class="btn primary sm push" href="{% url 'dashboard:new' res.key %}"><i class="bi bi-plus-lg"></i>{{ "افزودن"|pt }}</a>{% endif %}
+  </form>
+  {% if share_count %}
+  <textarea class="p-input" id="shareText" rows="8" dir="auto" readonly hidden>{{ share_text }}</textarea>
+  <script>
+  (function () {
+    var button = document.getElementById('copyLinks'), box = document.getElementById('shareText');
+    var label = button.querySelector('span'), original = label.textContent;
+    function done() {
+      box.hidden = true;
+      label.textContent = button.dataset.done;
+      setTimeout(function () { label.textContent = original; }, 2500);
+    }
+    function fallback() {   // مرورگر قدیمی یا سایت بدون https
+      box.hidden = false; box.focus(); box.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      if (ok) done(); else label.textContent = button.dataset.fail;
+    }
+    button.addEventListener('click', function () {
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(box.value).then(done, fallback);
+      else fallback();
+    });
+  })();
+  </script>
+  {% endif %}
+  <div class="tbl-wrap"><table class="tbl cardify">
+    <thead><tr>{% for n, label in cols %}<th>{{ label }}</th>{% endfor %}<th></th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+    <tr>
+      {% for kind, text, raw, label in row.cells %}
+      <td data-label="{{ label }}"{% if kind == "img" %} class="c-img"{% elif forloop.first or forloop.counter == 2 and cols.0.0 == "featured_image" %} class="c-title"{% endif %}>{% if kind == "badge" %}<span class="badge" data-v="{{ raw }}">{{ text }}</span>
+        {% elif kind == "bool" %}<i class="bi {% if raw %}bi-check-circle-fill ok{% else %}bi-dash-circle off{% endif %}"></i>
+        {% elif kind == "img" %}<img class="thumb" src="{{ text }}" alt="" loading="lazy">
+        {% elif forloop.first or forloop.counter == 2 and cols.0.0 == "featured_image" %}<a href="{% url 'dashboard:edit' res.key row.obj.pk %}">{{ text }}</a>
+        {% else %}{{ text }}{% endif %}</td>
+      {% endfor %}
+      <td class="act">
+        {% if res.key == "not-found" %}<a class="btn ghost sm" href="{% url 'dashboard:new' 'redirects' %}?old={{ row.obj.path|urlencode:'' }}"><i class="bi bi-signpost-2"></i>{{ "ساخت ریدایرکت"|pt }}</a>{% endif %}
+        {% for field, value, label, icon in row.quick %}
+        <form method="post" action="{% url 'dashboard:quick' res.key row.obj.pk field value %}" style="display:inline">{% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="icon-btn" type="submit" title="{{ label }}" aria-label="{{ label }}"><i class="bi {{ icon }}"></i></button>
+        </form>
+        {% endfor %}
+        <a class="icon-btn" href="{% url 'dashboard:edit' res.key row.obj.pk %}" aria-label="{{ 'ویرایش'|pt }}"><i class="bi bi-pencil"></i></a></td>
+    </tr>
+    {% empty %}<tr><td colspan="{{ cols|length|add:1 }}" class="empty">{{ "موردی پیدا نشد."|pt }}{% if can_add %} <a href="{% url 'dashboard:new' res.key %}">{{ "اولین مورد را بسازید"|pt }}</a>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if pg.paginator.num_pages > 1 %}
+  <div class="pager">
+    {% if pg.has_previous %}<a class="btn ghost sm" href="?page={{ pg.previous_page_number }}&{{ keep }}">{{ "قبلی"|pt }}</a>{% endif %}
+    <span>{% ptf "صفحهٔ {n} از {total}" n=pg.number total=pg.paginator.num_pages %}</span>
+    {% if pg.has_next %}<a class="btn ghost sm" href="?page={{ pg.next_page_number }}&{{ keep }}">{{ "بعدی"|pt }}</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

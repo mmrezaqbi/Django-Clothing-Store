@@ -285,9 +285,18 @@ def _low_stock(product):
     return low_stock_for(product, DealsPageSettings.cached().low_stock_max_sizes)
 
 
+def _staff_preview(request):
+    """?preview=1 from the panel: the team may look at a product (even an inactive one) and frame it there."""
+    user = request.user
+    return ("preview" in request.GET and request.method in ("GET", "HEAD") and user.is_staff
+            and (user.has_perm("shop.view_product") or user.has_perm("shop.change_product")))
+
+
 def product_detail(request, slug):
+    preview = _staff_preview(request)
+    products = Product.objects.all() if preview else Product.objects.filter(is_active=True)
     product = get_object_or_404(
-        Product.objects.filter(is_active=True).select_related("brand").prefetch_related(
+        products.select_related("brand").prefetch_related(
             "gallery", "variants", "sizes", "colors", "currency_prices", "categories",
             Prefetch("size_chart", queryset=SizeChartRow.objects.select_related("garment"))),
         slug=slug,
@@ -302,7 +311,7 @@ def product_detail(request, slug):
         getattr(product, f"name_{language}", "").strip()
         and getattr(product, f"description_{language}", "").strip()
     )
-    indexable_product = prices is not None and has_translation
+    indexable_product = not preview and prices is not None and has_translation
     regular = final = saving = None
     percent = 0
     if prices:
@@ -323,7 +332,7 @@ def product_detail(request, slug):
     reviews = list(product.reviews.filter(status=Review.Status.APPROVED)[:30])
     summary = rating_summary(product)
 
-    return render(request, "product-details.html", {
+    response = render(request, "product-details.html", {
         "product": product,
         "category": category,
         "gallery": gallery,
@@ -349,3 +358,7 @@ def product_detail(request, slug):
         "review_form": review_form,
         **reviews_state,
     })
+    if preview:
+        response["X-Frame-Options"] = "SAMEORIGIN"      # only this view of the page may be framed, by our own panel
+        response["Cache-Control"] = "private, no-store"
+    return response

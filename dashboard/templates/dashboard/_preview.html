@@ -1,0 +1,63 @@
+{% load panel_i18n %}
+<section class="panel" id="pv">
+  <div class="toolbar">
+    <button type="button" class="btn ghost sm" id="pvToggle" aria-expanded="false" aria-controls="pvBody"><i class="bi bi-eye"></i>{{ "پیش‌نمایش محصول"|pt }}</button>
+    <a class="btn ghost sm push" id="pvOpen" href="{{ previews.0.view }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i>{{ "مشاهده در سایت"|pt }}</a>
+  </div>
+  <div id="pvBody" hidden>
+    <p class="muted">{{ "پیش‌نمایش، آخرین نسخهٔ ذخیره‌شده را نشان می‌دهد؛ بعد از تغییرات اول ذخیره کنید."|pt }}</p>
+    <div class="toolbar">
+      <button type="button" class="btn primary sm" data-width="390"><i class="bi bi-phone"></i>{{ "موبایل"|pt }}</button>
+      <button type="button" class="btn ghost sm" data-width="1366"><i class="bi bi-display"></i>{{ "دسکتاپ"|pt }}</button>
+      {% for p in previews %}<button type="button" class="btn {% if forloop.first %}primary{% else %}ghost{% endif %} sm" data-src="{{ p.preview }}" data-view="{{ p.view }}">{{ p.label }}</button>{% endfor %}
+      <button type="button" class="btn ghost sm" id="pvReload" title="{{ 'تازه‌سازی'|pt }}" aria-label="{{ 'تازه‌سازی'|pt }}"><i class="bi bi-arrow-clockwise"></i></button>
+    </div>
+    <div id="pvStage" dir="ltr" style="overflow:hidden;margin-top:12px">
+      <iframe id="pvFrame" title="{{ 'پیش‌نمایش محصول'|pt }}" style="display:block;border:1px solid #8884;border-radius:8px;background:#fff;transform-origin:0 0"></iframe>
+    </div>
+  </div>
+</section>
+<script>
+(function () {
+  var box = document.getElementById('pv'), body = document.getElementById('pvBody'), frame = document.getElementById('pvFrame');
+  var stage = document.getElementById('pvStage'), toggle = document.getElementById('pvToggle'), open = document.getElementById('pvOpen');
+  var src = box.querySelector('[data-src]').dataset.src, width = 390, height = 720;
+
+  function fit() {   // the page is drawn at the real width of the device, then scaled down to the panel
+    var scale = Math.min(1, stage.clientWidth / width);
+    frame.style.width = width + 'px';
+    frame.style.height = height / scale + 'px';
+    frame.style.transform = 'scale(' + scale + ')';
+    frame.style.marginLeft = Math.max(0, (stage.clientWidth - width * scale) / 2) + 'px';
+    stage.style.height = height + 'px';
+  }
+  function mark(attr, chosen) {
+    box.querySelectorAll('[' + attr + ']').forEach(function (b) {
+      b.classList.toggle('primary', b === chosen);
+      b.classList.toggle('ghost', b !== chosen);
+    });
+  }
+  frame.addEventListener('load', function () {   // a preview is for looking: links and forms stay put
+    var doc = frame.contentDocument;
+    if (!doc) return;
+    doc.addEventListener('click', function (e) {
+      var a = e.target.closest('a[href]');
+      if (a && a.getAttribute('href').charAt(0) !== '#') e.preventDefault();
+    }, true);
+    doc.addEventListener('submit', function (e) { e.preventDefault(); e.stopPropagation(); }, true);
+  });
+  toggle.addEventListener('click', function () {
+    body.hidden = !body.hidden;
+    toggle.setAttribute('aria-expanded', String(!body.hidden));
+    if (!body.hidden) { fit(); if (!frame.getAttribute('src')) frame.src = src; }
+  });
+  box.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.width) { width = Number(b.dataset.width); mark('data-width', b); fit(); }
+    if (b.dataset.src) { src = b.dataset.src; frame.src = src; open.href = b.dataset.view; mark('data-src', b); }
+    if (b.id === 'pvReload') frame.src = src;
+  });
+  window.addEventListener('resize', function () { if (!body.hidden) fit(); });
+})();
+</script>

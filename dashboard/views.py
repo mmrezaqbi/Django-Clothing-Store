@@ -441,6 +441,14 @@ def product_share_text(request):
     return "\n\n".join(items), len(items)
 
 
+def product_urls(product, language=None):
+    """(address on the site, address of the panel preview) of a product in one language."""
+    with translation.override(language or settings.LANGUAGE_CODE):
+        url = product.get_absolute_url()
+    preview = f"{url}?preview=1"
+    return (url if product.is_active else preview), preview
+
+
 @panel_required
 def resource_list(request, key):
     res = get_res(key)
@@ -476,6 +484,9 @@ def resource_list(request, key):
     # (kind, text, raw, column title): the title is what a phone shows beside each value
     rows = [{"obj": o, "cells": [(*cell(o, n), label) for n, label in cols],
              "quick": [(f, v, t(label), icon) for f, v, label, icon in res.quick if getattr(o, f) != v]} for o in pg]
+    if res.model is Product:
+        for row in rows:
+            row["view_url"] = product_urls(row["obj"])[0]
     keep = "&".join(f"{k}={quote(v)}" for k, v in request.GET.items() if k != "page" and v)
     share_text, share_count = product_share_text(request) if res.model is Product else ("", 0)
     return page(request, "dashboard/list.html", res=res, cols=cols, rows=rows, pg=pg, q=q, filters=filters, keep=keep,
@@ -576,7 +587,13 @@ def resource_edit(request, key, pk=None):
             hs = [header_for(rm, c) for c in cols]
             tables.append({"title": t(title), "heads": [h for _, h in hs],
                            "rows": [[cell(o, n) for n, _ in hs] for o in getattr(obj, rel).all()]})
-    return page(request, "dashboard/form.html", res=res, obj=obj, creating=creating, form=form, sections=sections,
+    previews = []
+    if res.model is Product and not creating:
+        saved_obj = Product.objects.get(pk=obj.pk)          # a form with errors has changed `obj` in memory
+        for code, _name in settings.LANGUAGES:
+            view_url, preview_url = product_urls(saved_obj, code)
+            previews.append({"code": code, "label": TAB_LABELS.get(code, code), "view": view_url, "preview": preview_url})
+    return page(request, "dashboard/form.html", previews=previews, res=res, obj=obj, creating=creating, form=form, sections=sections,
                 sets=sets, stabs=stabs, active_section=active_section, info=info, tables=tables, tabs=tabs,
                 active_tab=active_tab, can_delete=res.can_delete and not creating and can(request.user, res, "delete"))
 

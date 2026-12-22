@@ -661,6 +661,26 @@ TEXTS.update({
     "تازه‌سازی": ("Reload", "تحديث"),
 })
 
+TEXTS.update({
+    "پشتیبان‌گیری و بازیابی": ("Backup & restore", "النسخ الاحتياطي والاستعادة"),
+    "خروجی و ورودی": ("Export / import", "تصدير / استيراد"),
+    "کل اطلاعات سایت": ("All site data", "كل بيانات الموقع"),
+    "فایل خروجی شامل اطلاعات مشتریان است؛ آن را جای امن نگه دارید. قبل از هر بازیابی یک خروجی تازه بگیرید.": (
+        "The file holds customer data; keep it safe. Take a fresh export before every restore.",
+        "يحتوي الملف على بيانات العملاء؛ احفظه بأمان. خذ نسخة جديدة قبل كل استعادة."),
+    "دریافت خروجی CSV": ("Download CSV export", "تنزيل ملف CSV"),
+    "همراه تصاویر و فایل‌ها": ("Include pictures and files", "مع الصور والملفات"),
+    "فایل ZIP برای بازیابی": ("ZIP file to restore", "ملف ZIP للاستعادة"),
+    "جایگزینی کامل: هرچه در فایل نیست حذف شود": ("Full replace: delete what is not in the file", "استبدال كامل: حذف ما ليس في الملف"),
+    "می‌دانم اطلاعات فعلی با اطلاعات فایل بازنویسی می‌شود": (
+        "I know current data will be overwritten by the file", "أعلم أن البيانات الحالية ستُستبدل ببيانات الملف"),
+    "بازیابی": ("Restore", "استعادة"),
+    "اول فایل ZIP خروجی را انتخاب کنید.": ("Choose the exported ZIP first.", "اختر ملف ZIP أولًا."),
+    "برای بازیابی، تأیید را تیک بزنید.": ("Tick the confirmation to restore.", "ضع علامة التأكيد للاستعادة."),
+    "بازیابی انجام نشد و چیزی تغییر نکرد:": ("Restore failed; nothing changed:", "فشلت الاستعادة ولم يتغير شيء:"),
+    "بازیابی انجام شد. تعداد ردیف: {rows}، فایل: {files}": ("Restored. Rows: {rows}, files: {files}", "تمت الاستعادة. الصفوف: {rows}، الملفات: {files}"),
+})
+
 
 def t(text, lang=None):
     """`text` (Persian) in the panel's language; unknown texts are returned unchanged."""

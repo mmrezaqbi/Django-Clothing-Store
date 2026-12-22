@@ -6,10 +6,11 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.sitemaps.views import sitemap
 from django.http import HttpResponse
-from django.urls import include, path
+from django.urls import include, path, re_path
 from django.utils import translation
 from django.views.i18n import set_language
 
+from searchconsole.ownership import verification_page
 from shop.views import set_currency
 
 from deals.sitemaps import DealsSitemap
@@ -63,6 +64,8 @@ urlpatterns = [
     path('i18n/setlang/', switch_language, name='set_language'),
     path('currency/', set_currency, name='set_currency'),
     path('robots.txt', robots_txt),
+    # Google's ownership proof of the service account (panel: Search Console settings)
+    re_path(r'^(?P<name>google[0-9a-z]+\.html)$', verification_page),
     path('sitemap.xml', sitemap,
          {'sitemaps': SITEMAPS},
          name='django.contrib.sitemaps.views.sitemap'),

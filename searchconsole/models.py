@@ -80,6 +80,7 @@ class SearchConsoleSettings(models.Model):
     proxy_url = EncryptedCharField(max_length=500, blank=True)         # may hold a password
     auto_sync = models.BooleanField(default=True)
     sync_started_at = models.DateTimeField(null=True, blank=True)
+    verification_file = models.CharField(max_length=100, blank=True)   # served at /<name>
 
     def save(self, *args, **kwargs):
         self.pk = 1

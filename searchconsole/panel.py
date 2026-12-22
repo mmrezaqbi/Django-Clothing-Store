@@ -21,6 +21,13 @@ TEXTS = {
     'دریافت همین حالا': ('Download now', 'الجلب الآن'),
     'هنوز داده\u200cای دریافت نشده است.': ('No data yet.', 'لا توجد بيانات بعد.'),
     'اتصال برقرار است. تعداد نقشهٔ سایت ثبت\u200cشده: {n}': ('Connected. Submitted sitemaps: {n}', 'الاتصال يعمل. خرائط الموقع المرسلة: {n}'),
+    "تأیید خودکار مالکیت": ("Verify ownership automatically", "تأكيد الملكية تلقائيًا"),
+    "اگر افزودن ایمیل خطای «not found» داد: Site Verification API را هم فعال کنید و «تأیید خودکار مالکیت» را بزنید.": (
+        "If adding the e-mail says \"not found\": also enable the Site Verification API and press \"Verify ownership automatically\".",
+        "إذا ظهر خطأ «not found» عند إضافة البريد: فعّل أيضًا Site Verification API ثم اضغط «تأكيد الملكية تلقائيًا»."),
+    "مالکیت تأیید شد. حالا «دریافت همین حالا» را بزنید.": (
+        "Ownership verified. Now press \"Download now\".", "تم تأكيد الملكية. اضغط الآن «التنزيل الآن»."),
+    "تأیید مالکیت انجام نشد:": ("Ownership verification failed:", "تعذر تأكيد الملكية:"),
     'اتصال برقرار نشد:': ('Connection failed:', 'فشل الاتصال:'),
     'دریافت داده شروع شد؛ چند دقیقه بعد «گزارش سئو» را باز کنید.': ('Download started; open the SEO report in a few minutes.', 'بدأ الجلب؛ افتح تقرير السيو بعد دقائق.'),
     'دریافت به\u200cتازگی شروع شده است؛ چند دقیقه صبر کنید.': ('A download started recently; wait a few minutes.', 'بدأ جلب للتو؛ انتظر دقائق.'),

@@ -1,0 +1,26 @@
+{% extends "dashboard/base.html" %}
+{% load panel_i18n %}
+{% block title %}{{ "پشتیبان‌گیری و بازیابی"|pt }}{% endblock %}
+{% block heading %}<i class="bi bi-database-down"></i> {{ "پشتیبان‌گیری و بازیابی"|pt }}{% endblock %}
+{% block content %}
+<div class="toast warning" role="alert">{{ "فایل خروجی شامل اطلاعات مشتریان است؛ آن را جای امن نگه دارید. قبل از هر بازیابی یک خروجی تازه بگیرید."|pt }}</div>
+{% for key, title, icon in parts %}
+<section class="panel" id="{{ key }}">
+  <h2><i class="bi {{ icon }}"></i> {{ title|pt }}</h2>
+  <form method="post">{% csrf_token %}<input type="hidden" name="scope" value="{{ key }}">
+    <div class="actions">
+      <button class="btn primary" type="submit" name="action" value="export"><i class="bi bi-download"></i>{{ "دریافت خروجی CSV"|pt }}</button>
+      <label><input class="p-check" type="checkbox" name="media" checked> {{ "همراه تصاویر و فایل‌ها"|pt }}</label>
+    </div>
+  </form>
+  <form method="post" enctype="multipart/form-data" style="margin-top:14px">{% csrf_token %}<input type="hidden" name="scope" value="{{ key }}">
+    <div class="grid">
+      <div class="fld wide"><label for="file-{{ key }}">{{ "فایل ZIP برای بازیابی"|pt }}</label><input class="p-file" type="file" name="file" id="file-{{ key }}" accept=".zip" required></div>
+      {% if key == "all" %}<div class="fld wide"><label><input class="p-check" type="checkbox" name="replace"> {{ "جایگزینی کامل: هرچه در فایل نیست حذف شود"|pt }}</label></div>{% endif %}
+      <div class="fld wide"><label><input class="p-check" type="checkbox" name="confirm" required> {{ "می‌دانم اطلاعات فعلی با اطلاعات فایل بازنویسی می‌شود"|pt }}</label></div>
+    </div>
+    <div class="actions"><button class="btn danger" type="submit" name="action" value="restore"><i class="bi bi-upload"></i>{{ "بازیابی"|pt }}</button></div>
+  </form>
+</section>
+{% endfor %}
+{% endblock %}

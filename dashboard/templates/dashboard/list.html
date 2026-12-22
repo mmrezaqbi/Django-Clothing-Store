@@ -12,6 +12,7 @@
     {% endfor %}
     <button class="btn ghost sm" type="submit"><i class="bi bi-search"></i>{{ "اعمال"|pt }}</button>
     {% if share_count %}<button class="btn ghost sm" type="button" id="copyLinks" data-done="{% ptf 'لینک {n} محصول کپی شد' n=share_count %}" data-fail="{{ 'کپی نشد؛ متن زیر را دستی کپی کنید.'|pt }}"><i class="bi bi-clipboard"></i><span>{{ "کپی لینک همهٔ محصولات"|pt }}</span></button>{% endif %}
+    {% if request.user.is_superuser %}{% if res.key == "products" or res.key == "categories" or res.key == "articles" %}<a class="btn ghost sm" href="{% url 'dashboard:backup' %}#{{ res.key }}"><i class="bi bi-filetype-csv"></i>{{ "خروجی و ورودی"|pt }}</a>{% endif %}{% endif %}
     {% if can_add %}<a class="btn primary sm push" href="{% url 'dashboard:new' res.key %}"><i class="bi bi-plus-lg"></i>{{ "افزودن"|pt }}</a>{% endif %}
   </form>
   {% if share_count %}

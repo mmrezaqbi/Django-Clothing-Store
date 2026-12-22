@@ -25,7 +25,7 @@ from .filters import DEFAULT_SORT, parse as parse_filters, shop_context
 from dashboard.models import SiteSettings
 
 from .forms import ReviewForm
-from .models import Category, Product, Review, SizeChartRow, rating_summary
+from .models import Brand, Category, Product, Review, SizeChartRow, rating_summary
 
 
 @require_POST
@@ -47,7 +47,8 @@ def _shop_seo(request, ctx):
     """
     Search-engine tags of the shop page. A page is either indexable and canonical to *itself*, or it is
     "noindex, follow" with no canonical / hreflang at all: the two signals must never contradict each other.
-      - Indexable: /shop/ and /shop/?category=<slug> (one category that has products, nothing else), including
+      - Indexable: /shop/, /shop/?category=<slug> and /shop/?brand=<slug> (one category or brand that has products,
+        nothing else; a brand marked noindex in the panel is left out), including
         their later pages (?page=2 ...), which are canonical to themselves and not to page 1. The category has its
         own title, description, heading, image and address (the SEO fields of the category in the panel).
       - Not indexable: every other combination of filters (also price), another sort order, and a category that
@@ -58,39 +59,62 @@ def _shop_seo(request, ctx):
     other_filters = bool(wanted["color"] or wanted["size"] or wanted["fabric"] or wanted["season"]
                          or wanted["price_min"] is not None or wanted["price_max"] is not None)
     default_sort = wanted["sort"] == DEFAULT_SORT
-    category = None
-    if len(wanted["category"]) == 1 and not other_filters and default_sort:
-        slug = wanted["category"][0]
-        # category_options = active categories that have at least one active product (same list as the sitemap)
-        if any(option["value"] == slug for option in ctx["category_options"]):
-            category = Category.objects.filter(slug=slug).first()
-    unfiltered = not (wanted["category"] or other_filters) and default_sort
+    # a landing page is exactly one category OR exactly one brand, with no other filter
+    chosen = [(kind, slug) for kind in ("category", "brand") for slug in wanted[kind]]
+    category = brand = None
+    if len(chosen) == 1 and not other_filters and default_sort:
+        kind, slug = chosen[0]
+        # <kind>_options = active entries that have at least one active product (same list as the sitemap)
+        if any(option["value"] == slug for option in ctx[f"{kind}_options"]):
+            if kind == "category":
+                category = Category.objects.filter(slug=slug).first()
+            else:
+                brand = Brand.objects.filter(slug=slug).first()
+    landing = category or brand
+    unfiltered = not (chosen or other_filters) and default_sort
     page = ctx["page_obj"].number                    # already clamped to a page that exists
-    indexable = unfiltered or category is not None
+    indexable = unfiltered or (landing is not None and not (brand and brand.noindex))
 
-    category_query = f"category={quote(category.slug)}" if category else ""
+    query = f"{'brand' if brand else 'category'}={quote(landing.slug)}" if landing else ""
     page_query = f"page={page}" if page > 1 else ""
     return {
         "category": category,
-        "category_url": f"{reverse('shop:list')}?{category_query}" if category else "",
+        "brand": brand,
+        "landing": landing,
+        "landing_url": f"{reverse('shop:list')}?{query}" if landing else "",
         "robots": INDEXABLE if indexable else "noindex, follow",
         "indexable": indexable,
         "alternates": indexable and page == 1,       # the number of pages can differ between currencies / languages
-        "canonical_query": "&".join(q for q in (category_query, page_query) if q) if indexable else "",
-        "title": category.seo_title_or_name if category else "",
-        "h1": category.localized_name if category else "",
-        "description": category.meta_description_or_excerpt if category else "",
-        "intro": category.localized_description if category and page == 1 else "",
-        "image": category.image.url if category and category.image else "",
+        "canonical_query": "&".join(q for q in (query, page_query) if q) if indexable else "",
+        "title": landing.seo_title_or_name if landing else "",
+        "h1": landing.localized_name if landing else "",
+        "description": landing.meta_description_or_excerpt if landing else "",
+        "intro": landing.localized_description if landing and page == 1 else "",
+        "image": landing.image.url if landing and landing.image else "",
+        "image_alt": brand.localized_image_alt if brand else (category.localized_name if category else ""),
+        "keywords": brand.meta_keywords if brand else "",
+        "brand_jsonld": _brand_jsonld(brand) if brand and indexable else None,
         "item_urls": [item["card"].product.get_absolute_url() for item in ctx["items"]] if indexable else [],
     }
+
+
+def _brand_jsonld(brand):
+    root = settings.SITE_URL.rstrip("/")
+    data = {"@context": "https://schema.org", "@type": "Brand", "name": brand.localized_name,
+            "url": root + brand.get_absolute_url()}
+    if brand.meta_description_or_excerpt:
+        data["description"] = brand.meta_description_or_excerpt
+    if brand.image:
+        url = brand.image.url
+        data["logo"] = url if url.startswith("http") else root + url
+    return data
 
 
 @require_GET
 @vary_on_headers("X-Requested-With")
 def shop_list(request):
     """
-    templates/shop.html: every product with filters (category, colour, size, fabric, season, price) and sorting.
+    templates/shop.html: every product with filters (category, brand, colour, size, fabric, season, price) and sorting.
     Called by static/js/shop.js with X-Requested-With: XMLHttpRequest it answers JSON (the results block + the
     live counts) instead of the whole page, so filters apply without a reload.
     """
@@ -158,7 +182,7 @@ def _structured_data(request, product, image_urls, prices, currency, in_stock, s
         "name": product.localized_name,
         "description": product.meta_description_or_excerpt,
         "url": absolute(request.path),
-        "brand": {"@type": "Brand", "name": site_name},
+        "brand": {"@type": "Brand", "name": product.spec_value("brand") or site_name},
     }
     if image_urls:
         data["image"] = [absolute(u) for u in image_urls]
@@ -263,7 +287,7 @@ def _low_stock(product):
 
 def product_detail(request, slug):
     product = get_object_or_404(
-        Product.objects.filter(is_active=True).prefetch_related(
+        Product.objects.filter(is_active=True).select_related("brand").prefetch_related(
             "gallery", "variants", "sizes", "colors", "currency_prices", "categories",
             Prefetch("size_chart", queryset=SizeChartRow.objects.select_related("garment"))),
         slug=slug,

@@ -13,7 +13,7 @@ from django.utils.html import strip_tags
 
 from blog.models import IMAGE_PLACEHOLDER, Article, ArticleCategory
 from config.sanitizer import sanitize_html
-from shop.models import Category, Product, ProductImage, split_terms
+from shop.models import Brand, Category, Product, ProductImage, split_terms
 
 from .panel_i18n import TEXTS, t
 
@@ -39,6 +39,7 @@ class Spec:
 SPECS = {
     "products": Spec(Product, "name", "description", min_words=80),
     "categories": Spec(Category, "name", "description", body_is_html=False, min_words=30),
+    "brands": Spec(Brand, "name", "description", body_is_html=False, min_words=30),
     "articles": Spec(Article, "title", "content", min_words=300, links=True),
     "article-categories": Spec(ArticleCategory, "name", "", translated=False),
 }
@@ -358,6 +359,9 @@ def _missing_alts(spec, values, lang, page):
         for row in values.rows(values.data.get("seo_gallery", "")):
             if row("id") or row("has_file:image"):
                 alts.append(row(f"alt_text{suffix}"))
+    elif spec.model is Brand:
+        if getattr(values.obj, "image", None) or values.data.get("has_file:image"):
+            alts.append(values.own("image_alt", lang))
     elif spec.model is Product:
         saved = {}
         if values.obj.pk:

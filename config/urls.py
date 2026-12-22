@@ -13,10 +13,11 @@ from django.views.i18n import set_language
 from shop.views import set_currency
 
 from deals.sitemaps import DealsSitemap
-from .sitemaps import ArticleSitemap, CategorySitemap, ProductSitemap, SitePageSitemap, StaticViewSitemap
+from .sitemaps import ArticleSitemap, BrandSitemap, CategorySitemap, ProductSitemap, SitePageSitemap, StaticViewSitemap
 
 
 SITEMAPS = {'static': StaticViewSitemap, 'pages': SitePageSitemap, 'categories': CategorySitemap,
+            'brands': BrandSitemap,
             'products': ProductSitemap, 'articles': ArticleSitemap, 'deals': DealsSitemap}
 
 

@@ -57,7 +57,7 @@
   </section>
   {% endwith %}{% endfor %}
 
-  {% if res.key == "products" or res.key == "categories" or res.key == "articles" or res.key == "article-categories" %}{% include "dashboard/_seo_box.html" %}{% endif %}
+  {% if res.key == "products" or res.key == "categories" or res.key == "brands" or res.key == "articles" or res.key == "article-categories" %}{% include "dashboard/_seo_box.html" %}{% endif %}
 
   <div class="actions">
     <button class="btn primary" type="submit" title="{{ 'ذخیره (Ctrl+S)'|pt }}"><i class="bi bi-check2"></i><span>{{ "ذخیره"|pt }}</span></button>

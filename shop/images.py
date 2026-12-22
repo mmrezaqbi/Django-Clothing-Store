@@ -294,4 +294,4 @@ def delete_copies_on_delete(sender, instance, **kwargs):
             delete_derivatives(file.storage, file.name)
 
 
-OPTIMIZED_MODELS = ("shop.Product", "shop.ProductImage", "shop.Category", "blog.Article")
+OPTIMIZED_MODELS = ("shop.Product", "shop.ProductImage", "shop.Category", "shop.Brand", "blog.Article")

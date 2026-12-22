@@ -38,6 +38,7 @@ PRODUCT_NAME_FIELDS = ("name", "name_en", "name_ar")
 PRODUCT_FIELDS = PRODUCT_NAME_FIELDS + (
     "sku", "focus_keyword", "related_keywords",
     "categories__name", "categories__name_en", "categories__name_ar",
+    "brand__name", "brand__name_en", "brand__name_ar",
 )
 ARTICLE_NAME_FIELDS = ("title", "title_en", "title_ar")
 ARTICLE_FIELDS = ARTICLE_NAME_FIELDS + (

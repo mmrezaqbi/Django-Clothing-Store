@@ -11,14 +11,14 @@ from .paths import LoopError, clean_query, follow, split_lang
 
 # Robots probing for other software: not worth a line in the report.
 NOISE = re.compile(r"\.(php\d?|aspx?|env|map|js|css|png|jpe?g|gif|webp|svg|ico|txt|xml|bak|sql|zip)$|/\.|wp-", re.I)
-# Lists where an unknown ?category= still answers 200, so a renamed category must be caught here.
+# Lists where an unknown ?category= / ?brand= still answers 200, so a renamed one must be caught here.
 CATEGORY_LISTS = ("/shop/", "/articles/")
 MAX_NOT_FOUND = 2000
 
 
 class RedirectMiddleware:
     """
-    Applies the rules of the panel to pages that do not exist (and to old ?category= addresses), and records the
+    Applies the rules of the panel to pages that do not exist (and to old ?category= / ?brand= addresses), and records the
     404s. Must be listed after LocaleMiddleware.
     """
 
@@ -34,9 +34,9 @@ class RedirectMiddleware:
             return response
         query = clean_query(request.META.get("QUERY_STRING", ""))
         missing = response.status_code == 404
-        old_category = (response.status_code == 200 and path in CATEGORY_LISTS and "category=" in query
+        old_listing = (response.status_code == 200 and path in CATEGORY_LISTS and any(k in query for k in ("category=", "brand="))
                         and request.headers.get("x-requested-with") != "XMLHttpRequest")
-        if not (missing or old_category):
+        if not (missing or old_listing):
             return response
         try:
             found = follow(lang, path, query, rules_for, with_bare_path=missing)

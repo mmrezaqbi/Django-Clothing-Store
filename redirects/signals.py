@@ -7,7 +7,7 @@ from django.utils import translation
 
 from blog.models import Article, ArticleCategory
 from dashboard.models import SitePage
-from shop.models import Category, Product
+from shop.models import Brand, Category, Product
 
 from .models import Redirect
 from .paths import LANGS, normalize, split_lang
@@ -20,8 +20,8 @@ def _page(route):
     return build
 
 
-def _listing(base):
-    return lambda slug: normalize(f"{base}?category={quote(slug)}")
+def _listing(base, param="category"):
+    return lambda slug: normalize(f"{base}?{param}={quote(slug)}")
 
 
 def _live(obj):
@@ -35,6 +35,7 @@ ADDRESSES = {
     Article: _page("article_detail"),
     SitePage: _page("site_page"),
     Category: _listing("/shop/"),
+    Brand: _listing("/shop/", "brand"),
     ArticleCategory: _listing("/articles/"),
 }
 

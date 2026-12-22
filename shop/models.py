@@ -1,5 +1,6 @@
 from decimal import Decimal, ROUND_HALF_UP
 import re
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -125,6 +126,7 @@ CHOICE_TRANSLATIONS = {
 # Rows of the "specifications" list on the product page and the compare table, in display order:
 # key -> (Persian, English, Arabic) label.
 SPEC_LABELS = {
+    "brand": ("برند", "Brand", "العلامة التجارية"),
     "fabric": ("جنس پارچه", "Fabric", "نوع القماش"),
     "piece_count": ("تعداد تکه", "Pieces", "عدد القطع"),
     "zipper_type": ("جنس زیپ", "Zipper material", "نوع السحّاب"),
@@ -322,6 +324,102 @@ class Category(models.Model):
 
 
 # ---------------------------------------------------------------------------
+# Brand (flat list, managed in the panel like categories)
+# ---------------------------------------------------------------------------
+
+class Brand(models.Model):
+    name = models.CharField("نام برند", max_length=120, unique=True)
+    slug = models.SlugField(
+        "اسلاگ", max_length=150, unique=True, blank=True, allow_unicode=True,
+        help_text="خالی بگذارید تا از روی نام ساخته شود.",
+    )
+    description = models.TextField("توضیحات", blank=True)
+    image = models.ImageField("لوگو", upload_to="brands/", null=True, blank=True)
+    image_alt = models.CharField("متن جایگزین (alt)", max_length=200, blank=True)
+    order = models.PositiveSmallIntegerField("ترتیب نمایش", default=0)
+    is_active = models.BooleanField("فعال", default=True)
+
+    # SEO
+    focus_keyword = models.CharField("کلیدواژه کانونی", max_length=120, blank=True)
+    focus_keyword_synonyms = models.TextField(
+        "مترادف‌های کلیدواژه کانونی", blank=True, help_text="با ویرگول یا خط جدید جدا کنید.")
+    related_keywords = models.TextField(
+        "کلمات کلیدی مرتبط", blank=True, help_text="با ویرگول یا خط جدید جدا کنید.")
+    related_keywords_synonyms = models.TextField(
+        "مترادف کلمات کلیدی مرتبط", blank=True, help_text="با ویرگول یا خط جدید جدا کنید.")
+    seo_title = models.CharField("عنوان سئو", max_length=70, blank=True)
+    meta_description = models.CharField("متا دسکریپشن", max_length=320, blank=True)
+    noindex = models.BooleanField("عدم ایندکس (noindex)", default=False)
+
+    # Translations (empty = the Persian text above is shown)
+    name_en = models.CharField("نام برند (English)", max_length=120, blank=True)
+    name_ar = models.CharField("نام برند (العربية)", max_length=120, blank=True)
+    description_en = models.TextField("توضیحات (English)", blank=True)
+    description_ar = models.TextField("توضیحات (العربية)", blank=True)
+    image_alt_en = models.CharField("متن جایگزین (English)", max_length=200, blank=True)
+    image_alt_ar = models.CharField("متن جایگزین (العربية)", max_length=200, blank=True)
+    seo_title_en = models.CharField("عنوان سئو (English)", max_length=70, blank=True)
+    seo_title_ar = models.CharField("عنوان سئو (العربية)", max_length=70, blank=True)
+    meta_description_en = models.CharField("متا دسکریپشن (English)", max_length=320, blank=True)
+    meta_description_ar = models.CharField("متا دسکریپشن (العربية)", max_length=320, blank=True)
+
+    created_at = models.DateTimeField("ایجاد", auto_now_add=True)
+    updated_at = models.DateTimeField("آخرین ویرایش", auto_now=True)
+
+    class Meta:
+        ordering = ["order", "name"]
+        verbose_name = "برند"
+        verbose_name_plural = "برندها"
+
+    def __str__(self):
+        return self.name
+
+    def _generate_unique_slug(self):
+        base = (slugify(self.name, allow_unicode=True) or "brand")[:140]
+        slug, n = base, 2
+        qs = Brand.objects.exclude(pk=self.pk)
+        while qs.filter(slug=slug).exists():
+            slug = f"{base}-{n}"
+            n += 1
+        return slug
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = self._generate_unique_slug()
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        """The shop page filtered by this brand, in the active language."""
+        return f"{reverse('shop:list')}?{urlencode({'brand': self.slug})}"
+
+    @property
+    def localized_name(self):
+        return localized(self, "name")
+
+    @property
+    def localized_description(self):
+        return localized(self, "description")
+
+    @property
+    def localized_image_alt(self):
+        return localized(self, "image_alt") or self.localized_name
+
+    @property
+    def seo_title_or_name(self):
+        return localized(self, "seo_title") or self.localized_name
+
+    @property
+    def meta_description_or_excerpt(self):
+        return localized(self, "meta_description") or (self.localized_description or "")[:160]
+
+    @property
+    def meta_keywords(self):
+        terms = [self.focus_keyword.strip(), *split_terms(self.focus_keyword_synonyms),
+                 *split_terms(self.related_keywords), *split_terms(self.related_keywords_synonyms)]
+        return ", ".join(dict.fromkeys(t for t in terms if t))
+
+
+# ---------------------------------------------------------------------------
 # Product
 # ---------------------------------------------------------------------------
 
@@ -346,6 +444,11 @@ class Product(models.Model):
 
     categories = models.ManyToManyField(
         Category, verbose_name="دسته‌بندی‌ها", blank=True, related_name="products",
+    )
+
+    brand = models.ForeignKey(
+        Brand, verbose_name="برند", null=True, blank=True,
+        on_delete=models.PROTECT, related_name="products",
     )
 
     # --- Clothing attributes --------------------------------------------
@@ -689,6 +792,7 @@ class Product(models.Model):
     def spec_value(self, key):
         """Display text of one specification in the active language ('' when not filled in)."""
         value = {
+            "brand": self.brand.localized_name if self.brand_id and self.brand.is_active else "",
             "fabric": self.localized_fabric,
             "piece_count": self.piece_count,
             "zipper_type": self.localized_zipper_type,

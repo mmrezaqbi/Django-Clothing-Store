@@ -10,7 +10,7 @@ from orders.models import Order, ShippingMethod, ShippingRate, SourceRule, Traff
 from payments.forms import protect_secrets
 from payments.models import PaymentGateway, PaymentSettings, PaymentTransaction
 from shop.admin import VariantInlineFormSet
-from shop.models import (Category, Color, Product, ProductImage, ProductPrice, ProductVariant, Review, Size,
+from shop.models import (Brand, Category, Color, Product, ProductImage, ProductPrice, ProductVariant, Review, Size,
                          SizeChartRow, Garment)
 
 from .links import LinkPickerWidget
@@ -113,10 +113,10 @@ def _shipping_method_form(form):
 RESOURCES = [
     Resource("products", Product, "محصولات", "bi-bag-heart",
              columns=("featured_image", "name", "sku", "price", "discount_percent", ("total_stock", "موجودی"), "is_active"),
-             search=("name", "name_en", "name_ar", "sku", "slug", "focus_keyword"), filters=("is_active", "categories"),
+             search=("name", "name_en", "name_ar", "sku", "slug", "focus_keyword"), filters=("is_active", "categories", "brand"),
              fieldsets=(
                  ("اطلاعات اصلی", ("name", "price", "is_active")),
-                 ("مشخصات پوشاک", ("categories", "sizes", "colors", "piece_count", "fabric", "zipper_type", "hardware_type",
+                 ("مشخصات پوشاک", ("brand", "categories", "sizes", "colors", "piece_count", "fabric", "zipper_type", "hardware_type",
                                    "cuff_type", "fabric_stretch", "top_fit", "bottom_fit", "usage", "season",
                                    "package_weight_g", "production_year", "country_of_origin", "description")),
                  ("تخفیف و قیمت ویژه", ("discount_percent", "special_price", "sale_starts_at", "sale_ends_at")),
@@ -149,6 +149,13 @@ RESOURCES = [
                         ("ترجمه (انگلیسی / عربی؛ خالی = متن فارسی)",
                          EN_AR("name", "description", "seo_title", "meta_description")),
                         ("سئو", SEO))),
+    Resource("brands", Brand, "برندها", "bi-award",
+             columns=("image", "name", "order", "is_active", "noindex"),
+             search=("name", "name_en", "name_ar", "slug", "focus_keyword"), filters=("is_active", "noindex"),
+             fieldsets=(("اطلاعات اصلی", ("name", "description", "image", "image_alt", "order", "is_active")),
+                        ("ترجمه (انگلیسی / عربی؛ خالی = متن فارسی)",
+                         EN_AR("name", "description", "image_alt", "seo_title", "meta_description")),
+                        ("سئو", SEO_FULL + ("noindex",)))),
     Resource("garments", Garment, "تکه‌های لباس (جدول سایز)", "bi-layout-three-columns",
              columns=("name", "name_en", "name_ar", "order"), search=("name", "name_en", "name_ar"),
              fieldsets=(("تکه لباس (مثلاً سویشرت، شلوار، کراپ)", ("name", "order")),
@@ -299,7 +306,7 @@ RESOURCES = [
 REGISTRY = {r.key: r for r in RESOURCES}
 
 GROUPS = [
-    ("فروشگاه", "bi-shop", ("products", "reviews", "categories", "sizes", "garments", "colors")),
+    ("فروشگاه", "bi-shop", ("products", "reviews", "categories", "brands", "sizes", "garments", "colors")),
     ("سفارش‌ها", "bi-box-seam", ("orders", "shipping-methods", "sources")),
     ("پرداخت", "bi-wallet2", ("payment-settings", "payment-gateways", "payment-transactions")),
     ("محتوا", "bi-pen", ("articles", "article-categories", "pages", "about")),
@@ -410,4 +417,15 @@ _panel_i18n.TEXTS.update({
     "کد رهگیری مرسوله": ("Tracking number", "رقم التتبع"),
     "لینک رهگیری مرسوله": ("Tracking URL", "رابط التتبع"),
     "زمان تحویل به شرکت حمل": ("Handed to carrier at", "وقت التسليم لشركة الشحن"),
+})
+
+# ---- brands ----
+_panel_i18n.TEXTS.update({
+    "برند": ("Brand", "العلامة التجارية"),
+    "برندها": ("Brands", "العلامات التجارية"),
+    "نام برند": ("Brand name", "اسم العلامة التجارية"),
+    "لوگو": ("Logo", "الشعار"),
+    "برندهای فروشگاه": ("Shop brands", "علامات المتجر"),
+    "متن جایگزین (alt)": ("Alt text", "النص البديل"),
+    "عدم ایندکس (noindex)": ("Do not index (noindex)", "عدم الفهرسة (noindex)"),
 })

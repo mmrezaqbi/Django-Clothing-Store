@@ -31,6 +31,7 @@ BUILT_IN = (
 
 PRODUCT_LIMIT = 60
 CATEGORY_LIMIT = 100
+BRAND_LIMIT = 100
 
 
 def _path(name, *args):
@@ -42,7 +43,7 @@ def _path(name, *args):
 
 def link_groups():
     """[(group title, [(value, label, path), ...]), ...] — the paths are shown in Persian, the stored value is neutral."""
-    from shop.models import Category, Product
+    from shop.models import Brand, Category, Product
 
     with translation.override("fa"):
         built_in = [(name, label, _path(name)) for name, label in BUILT_IN]
@@ -51,11 +52,14 @@ def link_groups():
         shop = _path("shop:list")
         categories = [(f"category:{c.slug}", str(c), f"{shop}?{urlencode({'category': c.slug})}")
                       for c in Category.objects.filter(is_active=True).select_related("parent__parent")[:CATEGORY_LIMIT]]
+        brands = [(f"brand:{b.slug}", b.name, f"{shop}?{urlencode({'brand': b.slug})}")
+                  for b in Brand.objects.filter(is_active=True)[:BRAND_LIMIT]]
         products = [(f"product:{p.slug}", p.name, _path("shop:product", p.slug))
                     for p in Product.objects.filter(is_active=True).exclude(slug="").order_by("-pk")[:PRODUCT_LIMIT]]
     groups = [("صفحه‌های اصلی سایت", [i for i in built_in if i[2]]),
               ("برگه‌های سایت", pages),
               ("دسته‌بندی‌های فروشگاه", categories),
+              ("برندهای فروشگاه", brands),
               ("محصولات (جدیدترین‌ها)", products)]
     return [(title, items) for title, items in groups if items]
 

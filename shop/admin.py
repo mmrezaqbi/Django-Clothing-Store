@@ -6,7 +6,7 @@ from django.forms.models import BaseInlineFormSet
 
 from .currency import FOREIGN_CURRENCY_CHOICES
 from .models import auto_variants
-from .models import Category, Color, Product, ProductImage, ProductPrice, ProductVariant, Review, Size, SizeChartRow, Garment
+from .models import Brand, Category, Color, Product, ProductImage, ProductPrice, ProductVariant, Review, Size, SizeChartRow, Garment
 
 
 class ProductPriceInline(admin.TabularInline):
@@ -108,18 +108,37 @@ class CategoryAdmin(admin.ModelAdmin):
     )
 
 
+@admin.register(Brand)
+class BrandAdmin(admin.ModelAdmin):
+    list_display = ("name", "order", "is_active", "noindex")
+    list_editable = ("order", "is_active")
+    list_filter = ("is_active", "noindex")
+    search_fields = ("name", "name_en", "name_ar", "slug", "focus_keyword")
+    prepopulated_fields = {"slug": ("name",)}
+    fieldsets = (
+        ("اطلاعات اصلی", {"fields": ("name", "description", "image", "image_alt", "order", "is_active")}),
+        ("ترجمه (انگلیسی / عربی)", {
+            "fields": ("name_en", "name_ar", "description_en", "description_ar", "image_alt_en", "image_alt_ar",
+                       "seo_title_en", "seo_title_ar", "meta_description_en", "meta_description_ar"),
+            "description": "خالی بگذارید تا متن فارسی نمایش داده شود.",
+        }),
+        ("سئو", {"fields": ("slug", "seo_title", "meta_description", "focus_keyword", "focus_keyword_synonyms",
+                             "related_keywords", "related_keywords_synonyms", "noindex")}),
+    )
+
+
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     list_display = ("name", "sku", "price", "special_price", "discount_percent", "stock_display", "is_active")
-    list_filter = ("is_active", "categories", "sizes", "colors", "season", "fabric_stretch", "top_fit", "bottom_fit")
-    search_fields = ("name", "name_en", "name_ar", "sku", "slug", "focus_keyword")
+    list_filter = ("is_active", "brand", "categories", "sizes", "colors", "season", "fabric_stretch", "top_fit", "bottom_fit")
+    search_fields = ("name", "name_en", "name_ar", "brand__name", "sku", "slug", "focus_keyword")
     prepopulated_fields = {"slug": ("name",)}
     filter_horizontal = ("categories", "sizes", "colors")
     inlines = [ProductPriceInline, ProductVariantInline, ProductImageInline, SizeChartRowInline]
     actions = ["generate_variants"]
     fieldsets = (
         ("اطلاعات اصلی", {"fields": ("name", "price", "is_active")}),
-        ("مشخصات پوشاک", {"fields": ("categories", "sizes", "colors", "piece_count", "fabric", "zipper_type", "hardware_type",
+        ("مشخصات پوشاک", {"fields": ("brand", "categories", "sizes", "colors", "piece_count", "fabric", "zipper_type", "hardware_type",
                                   "cuff_type", "fabric_stretch", "top_fit", "bottom_fit", "usage", "season",
                                   "package_weight_g", "production_year", "country_of_origin", "description")}),
         ("تخفیف و قیمت ویژه", {

@@ -1421,3 +1421,9 @@ msgstr "تلاش‌های ناموفق زیاد بود. %(minutes)s دقیقهٔ
 #, python-format
 msgid "Page %(number)s"
 msgstr "صفحه %(number)s"
+
+msgid "Brand"
+msgstr "برند"
+
+msgid "Brands"
+msgstr "برندها"

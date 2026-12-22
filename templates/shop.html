@@ -6,6 +6,7 @@
 {# indexable pages are canonical to themselves; noindex pages have no canonical / hreflang (shop.views._shop_seo) #}
 {% block robots %}{{ seo.robots }}{% endblock %}
 {% block seo_links %}
+  {% if seo.keywords %}<meta name="keywords" content="{{ seo.keywords }}">{% endif %}
   {% if seo.indexable %}
   <link rel="canonical" href="{% abs_url_for_lang LANGUAGE_CODE seo.canonical_query %}">
   {% if seo.alternates %}
@@ -21,8 +22,8 @@
 {% block og_title %}{% if seo.title %}{{ seo.title }}{% else %}{% trans 'Shop' %}{% endif %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
 {% block og_description %}{% if seo.description %}{{ seo.description }}{% else %}{% trans 'Browse all products and filter by color, size, fabric, category, season and price.' %}{% endif %}{% endblock %}
 {% block og_image_tag %}{% if seo.image %}<meta property="og:image" content="{{ seo.image|abs_url }}">
-  <meta property="og:image:alt" content="{{ seo.h1 }}">{% else %}{{ block.super }}{% endif %}{% endblock %}
-{% block jsonld %}{% url 'home' as home_url %}{% url 'shop:list' as shop_url %}{% if seo.category %}{% breadcrumb_jsonld _('Home') home_url _('Shop') shop_url seo.h1 seo.category_url %}{% else %}{% breadcrumb_jsonld _('Home') home_url _('Shop') %}{% endif %}{% itemlist_jsonld seo.item_urls seo.h1|default:_('Shop') %}{% endblock %}
+  <meta property="og:image:alt" content="{{ seo.image_alt }}">{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block jsonld %}{% url 'home' as home_url %}{% url 'shop:list' as shop_url %}{% if seo.landing %}{% breadcrumb_jsonld _('Home') home_url _('Shop') shop_url seo.h1 seo.landing_url %}{% else %}{% breadcrumb_jsonld _('Home') home_url _('Shop') %}{% endif %}{% itemlist_jsonld seo.item_urls seo.h1|default:_('Shop') %}{% json_ld seo.brand_jsonld %}{% endblock %}
 {% block body_class %}shop-page{% endblock %}
 {% block extra_css %}<link href="{% static 'css/shop.css' %}" rel="stylesheet">{% endblock %}
 
@@ -36,7 +37,7 @@
       <nav class="breadcrumbs">
         <ol>
           <li><a href="{% url 'home' %}">{% trans 'Home' %}</a></li>
-          {% if seo.category %}
+          {% if seo.landing %}
           <li><a href="{% url 'shop:list' %}">{% trans 'Shop' %}</a></li>
           <li class="current">{{ seo.h1 }}</li>
           {% else %}
@@ -47,8 +48,12 @@
     </div>
   </div><!-- End Page Title -->
 
+  {% if seo.brand and seo.image %}
+  <div class="container pt-4"><img src="{{ seo.image }}" alt="{{ seo.image_alt }}" class="img-fluid" style="max-height: 90px; width: auto;"></div>
+  {% endif %}
+
   {% if seo.intro %}
-  {# the category's own text: unique content for the category page #}
+  {# the category's / brand's own text: unique content for its page #}
   <div class="container pt-4"><p class="lead mb-0">{{ seo.intro|truncatechars:400 }}</p></div>
   {% endif %}
 
@@ -78,8 +83,19 @@
             </section>
             {% endif %}
 
-            {% if color_options %}
+            {% if brand_options %}
             <section class="shop-widget" style="--w: 1">
+              <button type="button" class="shop-widget-head" aria-expanded="true" data-shop-toggle>
+                <span>{% trans 'Brand' %}</span><span class="meta"><span class="sel" hidden></span><i class="bi bi-chevron-down"></i></span>
+              </button>
+              <div class="shop-widget-body"><div class="inner"><div class="pad shop-scroll">
+                {% for o in brand_options %}{% include "partials/shop_check.html" with facet="brand" o=o %}{% endfor %}
+              </div></div></div>
+            </section>
+            {% endif %}
+
+            {% if color_options %}
+            <section class="shop-widget" style="--w: 2">
               <button type="button" class="shop-widget-head" aria-expanded="true" data-shop-toggle>
                 <span>{% trans 'Color' %}</span><span class="meta"><span class="sel" hidden></span><i class="bi bi-chevron-down"></i></span>
               </button>
@@ -97,7 +113,7 @@
             {% endif %}
 
             {% if size_options %}
-            <section class="shop-widget" style="--w: 2">
+            <section class="shop-widget" style="--w: 3">
               <button type="button" class="shop-widget-head" aria-expanded="true" data-shop-toggle>
                 <span>{% trans 'Size' %}</span><span class="meta"><span class="sel" hidden></span><i class="bi bi-chevron-down"></i></span>
               </button>
@@ -115,7 +131,7 @@
             {% endif %}
 
             {% if fabric_options %}
-            <section class="shop-widget" style="--w: 3">
+            <section class="shop-widget" style="--w: 4">
               <button type="button" class="shop-widget-head" aria-expanded="true" data-shop-toggle>
                 <span>{% trans 'Fabric' %}</span><span class="meta"><span class="sel" hidden></span><i class="bi bi-chevron-down"></i></span>
               </button>
@@ -126,7 +142,7 @@
             {% endif %}
 
             {% if season_options %}
-            <section class="shop-widget" style="--w: 4">
+            <section class="shop-widget" style="--w: 5">
               <button type="button" class="shop-widget-head" aria-expanded="true" data-shop-toggle>
                 <span>{% trans 'Season' %}</span><span class="meta"><span class="sel" hidden></span><i class="bi bi-chevron-down"></i></span>
               </button>
@@ -137,7 +153,7 @@
             {% endif %}
 
             {% if price.usable %}
-            <section class="shop-widget shop-price" style="--w: 5" data-low="{{ price.low }}" data-high="{{ price.high }}">
+            <section class="shop-widget shop-price" style="--w: 6" data-low="{{ price.low }}" data-high="{{ price.high }}">
               <button type="button" class="shop-widget-head" aria-expanded="true" data-shop-toggle>
                 <span>{% trans 'Price range' %}</span><span class="meta"><span class="sel" hidden></span><i class="bi bi-chevron-down"></i></span>
               </button>

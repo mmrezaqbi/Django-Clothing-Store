@@ -46,7 +46,7 @@ class Card:
 
 def _catalog(currency):
     """Active products that have a price in `currency`, with everything a card needs preloaded."""
-    qs = Product.objects.filter(is_active=True)
+    qs = Product.objects.filter(is_active=True).select_related("brand")
     if currency != BASE_CURRENCY:
         qs = qs.filter(currency_prices__currency=currency)
     return qs.prefetch_related("currency_prices", "colors", "sizes", "variants", "gallery", "categories")

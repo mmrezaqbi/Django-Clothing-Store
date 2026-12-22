@@ -1429,3 +1429,9 @@ msgstr "محاولات فاشلة كثيرة. يرجى المحاولة بعد %
 #, python-format
 msgid "Page %(number)s"
 msgstr "صفحة %(number)s"
+
+msgid "Brand"
+msgstr "العلامة التجارية"
+
+msgid "Brands"
+msgstr "العلامات التجارية"

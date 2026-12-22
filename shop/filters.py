@@ -3,6 +3,7 @@ Filters, sorting and paging of the shop page (/shop/).
 
 Filters (all optional, all in the query string, several values of one filter = OR, different filters = AND):
     category=<slug>   (repeatable; a parent category includes its subcategories)
+    brand=<slug>      (repeatable)
     color=<id>        size=<id>      fabric=<text>      season=<key>
     price_min / price_max             (in the visitor's currency)
     sort=newest|price_asc|price_desc|discount           page=<n>
@@ -26,7 +27,7 @@ from blog.homepage import catalog_cards
 from blog.search import _page_links, _product_items
 
 from .facet_cache import cached
-from .models import SEASON_CHOICES, Category, Color, Product, ProductVariant, Size, choice_label
+from .models import SEASON_CHOICES, Brand, Category, Color, Product, ProductVariant, Size, choice_label
 from .price_query import price_ordering, priced_products, variants_of_product
 
 PER_PAGE = 12
@@ -39,7 +40,7 @@ SORTS = OrderedDict([
 ])
 DEFAULT_SORT = "newest"
 
-PARAMS = ("category", "color", "size", "fabric", "season", "price_min", "price_max", "sort")
+PARAMS = ("category", "brand", "color", "size", "fabric", "season", "price_min", "price_max", "sort")
 STEPS = (1, 5, 10, 50, 100, 500, 1000, 5000, 10000, 50000, 100000, 500000, 1000000)
 
 
@@ -79,6 +80,7 @@ def parse(querydict):
     sort = querydict.get("sort")
     return {
         "category": [v.strip() for v in get("category") if v.strip()],
+        "brand": [v.strip() for v in get("brand") if v.strip()],
         "color": _ints(get("color")),
         "size": _ints(get("size")),
         "fabric": [" ".join(v.split()) for v in get("fabric") if v.strip()],
@@ -125,6 +127,8 @@ def _conditions(wanted, covers, fabric_values):
     if wanted["category"]:
         ids = set().union(*(covers.get(slug, set()) for slug in wanted["category"]))
         q["category"] = Q(_link_exists(CategoryLink, category_id__in=sorted(ids)))
+    if wanted["brand"]:
+        q["brand"] = Q(brand__slug__in=wanted["brand"], brand__is_active=True)
     if wanted["size"] or wanted["color"]:
         q["stock"] = _stock_q(sorted(set(wanted["size"])), sorted(set(wanted["color"])))
     if wanted["fabric"]:
@@ -199,6 +203,7 @@ def _sidebar_numbers(base, conditions, category_flat, covers, sizes, colors):
     not_stock = _filtered(base, conditions, "stock")
     return {
         "bounds": _price_bounds(base),
+        "brand": _value_counts(_filtered(base, conditions, "brand"), "brand_id"),
         "category": _category_counts(_filtered(base, conditions, "category"), category_flat, covers),
         "size": _size_color_counts(not_stock, "size", "color", sorted(colors)),
         "color": _size_color_counts(not_stock, "color", "size", sorted(sizes)),
@@ -248,6 +253,12 @@ def _category_tree():
 
     walk(None, 0)
     return flat, covers
+
+
+def _brands_in_use():
+    """Active brands that have at least one active product (the sidebar, the SEO landing pages, the sitemap)."""
+    used = Product.objects.filter(brand_id=OuterRef("pk"), is_active=True)
+    return Brand.objects.filter(Exists(used), is_active=True)
 
 
 def _fabrics():
@@ -302,7 +313,7 @@ def _qs(pairs):
 def _pairs(wanted, drop=None, keep_sort=True):
     """The current filters as (name, value) pairs, leaving out `drop` = (name, value) and the page."""
     pairs = []
-    for name in ("category", "color", "size", "fabric", "season"):
+    for name in ("category", "brand", "color", "size", "fabric", "season"):
         for value in wanted[name]:
             if drop != (name, value):
                 pairs.append((name, value))
@@ -358,6 +369,9 @@ def shop_context(querydict, currency, money_label):
     category_options = [
         option(c.slug, c.localized_name, by_category.get(c.pk, 0), c.slug in wanted["category"], depth=depth)
         for c, depth in category_flat]
+    brand_options = [
+        option(b.slug, b.localized_name, numbers["brand"].get(b.pk, 0), b.slug in wanted["brand"])
+        for b in _brands_in_use()]
     size_options = [
         option(s.pk, s.localized_name, by_size.get(s.pk, 0), s.pk in sel_size)
         for s in Size.objects.filter(Exists(SizeLink.objects.filter(size_id=OuterRef("pk"), product__is_active=True)))]
@@ -372,12 +386,12 @@ def shop_context(querydict, currency, money_label):
                key in sel_season)
         for key, label in _season_options()]
 
-    facets = {"category": category_options, "size": size_options, "color": color_options,
+    facets = {"category": category_options, "brand": brand_options, "size": size_options, "color": color_options,
               "fabric": fabric_options, "season": season_options}
 
     # chips of the active filters, each with the link that removes it
     chips = []
-    for name in ("category", "color", "size", "fabric", "season"):
+    for name in ("category", "brand", "color", "size", "fabric", "season"):
         for value in wanted[name]:
             for o in facets[name]:
                 same = (_fabric_key(o["value"]) == _fabric_key(value)) if name == "fabric" else str(o["value"]) == str(value)
@@ -399,6 +413,7 @@ def shop_context(querydict, currency, money_label):
         "chips": chips,
         # sidebar
         "category_options": category_options,
+        "brand_options": brand_options,
         "size_options": size_options,
         "color_options": color_options,
         "fabric_options": fabric_options,

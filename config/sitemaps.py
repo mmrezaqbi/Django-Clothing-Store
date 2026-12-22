@@ -119,3 +119,22 @@ class CategorySitemap(SiteSitemap):
 
     def lastmod(self, obj):
         return obj.updated_at
+
+
+class BrandSitemap(SiteSitemap):
+    """Active, indexable brands with at least one active product: /<lang>/shop/?brand=<slug>"""
+    i18n = True
+    alternates = True
+    x_default = True
+    changefreq = 'weekly'
+    priority = 0.7
+
+    def items(self):
+        from shop.filters import _brands_in_use
+        return _brands_in_use().filter(noindex=False).order_by('order', 'pk')
+
+    def location(self, item):
+        return f"{reverse('shop:list')}?brand={quote(item.slug)}"
+
+    def lastmod(self, obj):
+        return obj.updated_at

@@ -286,6 +286,9 @@
           <!-- Product Details -->
           <div class="col-lg-5">
             <div class="product-details">
+              {% if product.brand and product.brand.is_active %}
+              <div class="mb-2">{% trans 'Brand' %}: <a href="{{ product.brand.get_absolute_url }}">{{ product.brand.localized_name }}</a></div>
+              {% endif %}
               {% if category %}
               <div class="product-badge-container"><span class="badge-category">{{ category.localized_name }}</span></div>
               {% endif %}

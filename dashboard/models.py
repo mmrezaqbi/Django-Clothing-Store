@@ -491,8 +491,8 @@ def resolve_link(value):
     if value.startswith(("http://", "https://", "/", "#", "tel:", "mailto:")):
         return value
     kind, _, arg = value.partition(":")
-    if kind == "category" and arg:
-        return f"{reverse('shop:list')}?{urlencode({'category': arg})}"
+    if kind in ("category", "brand") and arg:
+        return f"{reverse('shop:list')}?{urlencode({kind: arg})}"
     if kind in LINK_TOKENS and arg:
         try:
             return reverse(LINK_TOKENS[kind], args=[arg])

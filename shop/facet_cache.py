@@ -40,9 +40,9 @@ def invalidate(**kwargs):
 
 
 def connect_signals():
-    from .models import Category, Product, ProductPrice, ProductVariant
+    from .models import Brand, Category, Product, ProductPrice, ProductVariant
 
-    for model in (Category, Product, ProductPrice, ProductVariant):
+    for model in (Brand, Category, Product, ProductPrice, ProductVariant):
         post_save.connect(invalidate, sender=model, dispatch_uid=f"facets-save-{model.__name__}")
         post_delete.connect(invalidate, sender=model, dispatch_uid=f"facets-delete-{model.__name__}")
     for field in ("categories", "sizes", "colors"):

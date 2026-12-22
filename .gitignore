@@ -182,3 +182,7 @@ cython_debug/
 babakraad-panel-seo-responsive.zip
 APPLY.txt
 babakraad-panel-seo-responsive.zip
+
+# Uploaded files and collectstatic output
+/media/
+/staticfiles/

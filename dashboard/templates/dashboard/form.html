@@ -15,6 +15,8 @@
 </table></div></section>
 {% endfor %}
 
+{% if previews %}{% include "dashboard/_preview.html" %}{% endif %}
+
 <noscript><style>.tabpane[hidden]{display:block!important}</style></noscript>
 <form method="post" enctype="multipart/form-data" novalidate class="editform" data-section="{{ active_section }}"{% if tabs %} data-tab="{{ active_tab }}"{% endif %}>
   {% csrf_token %}

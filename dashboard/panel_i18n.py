@@ -651,6 +651,16 @@ TEXTS.update({
     'متن نوار پایین موبایل': ('Mobile bottom bar text', 'نص الشريط السفلي للجوال'),
 })
 
+TEXTS.update({
+    "مشاهده در سایت": ("View on site", "عرض في الموقع"),
+    "پیش‌نمایش محصول": ("Product preview", "معاينة المنتج"),
+    "پیش‌نمایش، آخرین نسخهٔ ذخیره‌شده را نشان می‌دهد؛ بعد از تغییرات اول ذخیره کنید.": (
+        "The preview shows the last saved version; save your changes first.", "تعرض المعاينة آخر نسخة محفوظة؛ احفظ تغييراتك أولًا."),
+    "موبایل": ("Mobile", "الجوال"),
+    "دسکتاپ": ("Desktop", "سطح المكتب"),
+    "تازه‌سازی": ("Reload", "تحديث"),
+})
+
 
 def t(text, lang=None):
     """`text` (Persian) in the panel's language; unknown texts are returned unchanged."""

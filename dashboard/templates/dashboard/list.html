@@ -50,7 +50,7 @@
         {% elif forloop.first or forloop.counter == 2 and cols.0.0 == "featured_image" %}<a href="{% url 'dashboard:edit' res.key row.obj.pk %}">{{ text }}</a>
         {% else %}{{ text }}{% endif %}</td>
       {% endfor %}
-      <td class="act">
+      <td class="act" style="white-space:nowrap">
         {% if res.key == "not-found" %}<a class="btn ghost sm" href="{% url 'dashboard:new' 'redirects' %}?old={{ row.obj.path|urlencode:'' }}"><i class="bi bi-signpost-2"></i>{{ "ساخت ریدایرکت"|pt }}</a>{% endif %}
         {% for field, value, label, icon in row.quick %}
         <form method="post" action="{% url 'dashboard:quick' res.key row.obj.pk field value %}" style="display:inline">{% csrf_token %}
@@ -58,6 +58,7 @@
           <button class="icon-btn" type="submit" title="{{ label }}" aria-label="{{ label }}"><i class="bi {{ icon }}"></i></button>
         </form>
         {% endfor %}
+        {% if row.view_url %}<a class="icon-btn" href="{{ row.view_url }}" target="_blank" rel="noopener" title="{{ 'مشاهده در سایت'|pt }}" aria-label="{{ 'مشاهده در سایت'|pt }}"><i class="bi bi-eye"></i></a>{% endif %}
         <a class="icon-btn" href="{% url 'dashboard:edit' res.key row.obj.pk %}" aria-label="{{ 'ویرایش'|pt }}"><i class="bi bi-pencil"></i></a></td>
     </tr>
     {% empty %}<tr><td colspan="{{ cols|length|add:1 }}" class="empty">{{ "موردی پیدا نشد."|pt }}{% if can_add %} <a href="{% url 'dashboard:new' res.key %}">{{ "اولین مورد را بسازید"|pt }}</a>{% endif %}</td></tr>

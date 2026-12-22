@@ -4,7 +4,7 @@
 {% block heading %}<i class="bi bi-google"></i> {{ "گزارش سئو"|pt }}{% endblock %}
 {% block content %}
 {% if not configured %}
-<div class="toast warning" role="alert">{{ "اتصال به Search Console هنوز تنظیم نشده است."|pt }} {{ "مقدارهای GSC_SITE_URL و GSC_CREDENTIALS_FILE را در فایل .env سرور قرار دهید (راهنما در README)."|pt }}</div>
+<div class="toast warning" role="alert">{{ "اتصال به Search Console هنوز تنظیم نشده است."|pt }} {% if request.user.is_superuser %}<a href="{% url 'dashboard:search_console' %}">{{ "تنظیمات Search Console"|pt }}</a>{% endif %}</div>
 {% endif %}
 {% if last_sync and not last_sync.ok %}
 <div class="toast error" role="alert">{{ "آخرین دریافت کامل انجام نشد:"|pt }} <span dir="ltr" style="white-space:pre-line;display:block">{{ last_sync.message }}</span></div>
@@ -73,7 +73,7 @@
 </section>
 
 {% elif not has_data %}
-<section class="panel"><p>{{ "هنوز داده‌ای دریافت نشده است. این فرمان را روی سرور اجرا کنید:"|pt }} <code dir="ltr">python manage.py sync_search_console</code></p></section>
+<section class="panel"><p>{{ "هنوز داده‌ای دریافت نشده است."|pt }} {% if request.user.is_superuser %}<a href="{% url 'dashboard:search_console' %}">{{ "دریافت همین حالا"|pt }}</a>{% endif %}</p></section>
 
 {% elif tab == "overview" %}
 <div class="tiles">

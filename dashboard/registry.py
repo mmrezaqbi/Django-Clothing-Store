@@ -254,7 +254,7 @@ RESOURCES = [
                  ("هدر", ("topbar_enabled",) + T3("topbar_help_text") + ("show_search", "show_currency_switcher", "show_language_switcher")),
                  ("تماس", ("phone", "email") + T3("address") + T3("working_hours")),
                  ("فوتر", ("footer_logo", "footer_logo_height", "show_footer_logo_text") + T3("footer_about") + T3("copyright") + ("show_template_credit",)),
-                 ("سئو و کدهای سفارشی", T3("default_meta_description") + ("og_image", "head_code", "body_end_code")),
+                 ("سئو و کدهای سفارشی", T3("default_meta_description") + ("og_image", "google_site_verification", "bing_site_verification", "head_code", "body_end_code")),
                  ("نظرات و امتیازها", ("reviews_login_required",)),
                  ("تعمیر و نگهداری", ("maintenance_mode",) + T3("maintenance_message")),
              )),

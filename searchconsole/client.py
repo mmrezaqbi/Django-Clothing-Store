@@ -7,7 +7,7 @@ import json
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
-from urllib.request import Request, urlopen
+from urllib.request import ProxyHandler, Request, build_opener, urlopen
 
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
@@ -27,13 +27,38 @@ class SearchConsoleError(Exception):
         self.status = status
 
 
+def config():
+    """The connection in force: what is saved in the panel wins over the .env values."""
+    from .models import SearchConsoleSettings
+    saved = SearchConsoleSettings.objects.filter(pk=1).first() or SearchConsoleSettings()
+    return {
+        "site": saved.site_url or settings.GSC_SITE_URL,
+        "credentials": saved.credentials,
+        "unreadable": bool(getattr(saved.credentials, "raw", "")),      # stored with another SECRET_KEY
+        "file": settings.GSC_CREDENTIALS_FILE,
+        "proxy": saved.proxy_url,
+    }
+
+
 def is_configured():
-    return bool(settings.GSC_SITE_URL and settings.GSC_CREDENTIALS_FILE)
+    current = config()
+    return bool(current["site"] and (current["credentials"] or current["file"]))
 
 
-def _open(request):
+def read_account(text):
+    """(email, private key) of a service account JSON. Raises SearchConsoleError without quoting the content."""
     try:
-        with urlopen(request, timeout=TIMEOUT) as response:
+        account = json.loads(text)
+        key = serialization.load_pem_private_key(account["private_key"].encode(), password=None)
+        return str(account["client_email"]), key
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise SearchConsoleError(f"The service account file cannot be used ({type(exc).__name__}).") from None
+
+
+def _open(request, proxy=""):
+    try:
+        opener = build_opener(ProxyHandler({"http": proxy, "https": proxy})).open if proxy else urlopen
+        with opener(request, timeout=TIMEOUT) as response:
             return json.loads(response.read() or b"{}")
     except HTTPError as exc:
         body = exc.read().decode(errors="replace")
@@ -53,17 +78,18 @@ def _b64(data):
 
 class Client:
     def __init__(self):
-        if not is_configured():
-            raise SearchConsoleError("GSC_SITE_URL and GSC_CREDENTIALS_FILE are not set.")
-        self.site = settings.GSC_SITE_URL
-        try:
-            with open(settings.GSC_CREDENTIALS_FILE, encoding="utf-8") as handle:
-                account = json.load(handle)
-            self.email = account["client_email"]
-            self.key = serialization.load_pem_private_key(account["private_key"].encode(), password=None)
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            # never put the file's content in the message: it holds the private key
-            raise SearchConsoleError(f"The service account file cannot be used ({type(exc).__name__}).") from None
+        current = config()
+        self.site, self.proxy = current["site"], current["proxy"]
+        text = current["credentials"]
+        if not self.site or not (text or current["file"]):
+            raise SearchConsoleError("The Search Console connection is not set up (panel: Search Console settings).")
+        if not text:
+            try:
+                with open(current["file"], encoding="utf-8") as handle:
+                    text = handle.read()
+            except (OSError, ValueError) as exc:
+                raise SearchConsoleError(f"The service account file cannot be used ({type(exc).__name__}).") from None
+        self.email, self.key = read_account(text)
         self._token, self._expires = "", 0
 
     def token(self):
@@ -76,7 +102,7 @@ class Client:
         form = urlencode({"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
                           "assertion": (signing_input + b"." + _b64(signature)).decode()})
         answer = _open(Request(TOKEN_URI, data=form.encode(),
-                               headers={"Content-Type": "application/x-www-form-urlencoded"}))
+                               headers={"Content-Type": "application/x-www-form-urlencoded"}), self.proxy)
         self._token, self._expires = answer["access_token"], now + int(answer.get("expires_in", 3600))
         return self._token
 
@@ -85,7 +111,7 @@ class Client:
         data = None
         if body is not None:
             data, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
-        return _open(Request(url, data=data, headers=headers))
+        return _open(Request(url, data=data, headers=headers), self.proxy)
 
     def _property(self):
         return f"{API}/sites/{quote(self.site, safe='')}"

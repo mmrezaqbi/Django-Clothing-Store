@@ -5,6 +5,8 @@ Dates are Search Console's own (Pacific time).
 """
 from django.db import models
 
+from payments.fields import EncryptedCharField
+
 
 class Metrics(models.Model):
     date = models.DateField(db_index=True)
@@ -68,3 +70,24 @@ class SyncRun(models.Model):
 
     class Meta:
         ordering = ["-started_at", "-pk"]
+
+
+class SearchConsoleSettings(models.Model):
+    """Single row (pk=1): the connection, set in the panel. Empty values fall back to the .env ones."""
+    site_url = models.CharField(max_length=300, blank=True)
+    credentials = EncryptedCharField(max_length=20000, blank=True)     # the service account JSON (secret)
+    client_email = models.CharField(max_length=254, blank=True)        # shown in the panel
+    proxy_url = EncryptedCharField(max_length=500, blank=True)         # may hold a password
+    auto_sync = models.BooleanField(default=True)
+    sync_started_at = models.DateTimeField(null=True, blank=True)
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return "Search Console"
+
+    @classmethod
+    def load(cls):
+        return cls.objects.get_or_create(pk=1)[0]

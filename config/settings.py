@@ -44,6 +44,7 @@ SITE_URL = os.environ.get('SITE_URL', 'http://127.0.0.1:8000').rstrip('/')
 GSC_SITE_URL = os.environ.get('GSC_SITE_URL', '').strip()
 # Path of the service account's JSON key. Keep the file outside the project folder and never commit it.
 GSC_CREDENTIALS_FILE = os.environ.get('GSC_CREDENTIALS_FILE', '').strip()
+GSC_AUTO_SYNC = sys.argv[1:2] != ['test']        # no background threads while testing
 
 
 # --- SMS verification codes (registration / one-time login on the Persian site) --------------------------------
@@ -105,6 +106,7 @@ MIDDLEWARE = [
     'dashboard.middleware.MaintenanceMiddleware',
     'redirects.middleware.RedirectMiddleware',        # old addresses (301/302) and the 404 report
     'orders.middleware.AttributionMiddleware',
+    'searchconsole.auto.AutoSyncMiddleware',          # daily Search Console download without cron
     'analytics.middleware.PageViewMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',

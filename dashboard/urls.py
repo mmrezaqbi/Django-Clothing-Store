@@ -1,5 +1,6 @@
 from django.urls import path
 
+from searchconsole import settings_view as search_console_settings
 from searchconsole import views as search_console_views
 from sms import views as sms_views
 
@@ -11,6 +12,7 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("stats/", views.stats, name="stats"),
     path("seo-report/", search_console_views.report, name="seo_report"),
+    path("search-console/", search_console_settings.connection, name="search_console"),
     path("sms/", sms_views.center, name="sms"),
     path("single-sizes/", views.single_sizes, name="single_sizes"),
     path("single-sizes/<int:product_id>/<int:color_id>/", views.single_size_form, name="single_size_form"),

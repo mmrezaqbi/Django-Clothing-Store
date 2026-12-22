@@ -1,0 +1,52 @@
+{% extends "dashboard/base.html" %}
+{% load panel_i18n %}
+{% block title %}{{ "تنظیمات Search Console"|pt }}{% endblock %}
+{% block heading %}<i class="bi bi-plug"></i> {{ "تنظیمات Search Console"|pt }}{% endblock %}
+{% block content %}
+<section class="panel">
+  <h2>{{ "راهنمای اتصال"|pt }}</h2>
+  <ol>
+    <li>{{ "در Google Cloud یک پروژه بسازید و Google Search Console API را فعال کنید."|pt }}</li>
+    <li>{{ "یک Service Account بسازید و کلید JSON آن را دانلود و همین‌جا بارگذاری کنید."|pt }}</li>
+    <li>{{ "ایمیل حساب سرویس را در Search Console (Settings ← Users and permissions) اضافه کنید."|pt }}</li>
+    <li>{{ "ذخیره کنید، «تست اتصال» و سپس «دریافت همین حالا» را بزنید."|pt }}</li>
+  </ol>
+  {% if saved.client_email %}<div class="kv"><span>{{ "ایمیل حساب سرویس"|pt }}</span><b dir="ltr">{{ saved.client_email }}</b></div>{% endif %}
+  {% if current.unreadable %}<div class="toast error" role="alert">{{ "کلید ذخیره‌شده خوانده نمی‌شود؛ دوباره بارگذاری کنید."|pt }}</div>{% endif %}
+  {% if last_sync %}<div class="kv"><span>{{ "آخرین دریافت از گوگل"|pt }}</span><b dir="ltr">{{ last_sync.finished_at|date:"Y-m-d H:i" }} UTC</b></div>
+  {% if not last_sync.ok %}<div class="toast error" dir="ltr" style="white-space:pre-line">{{ last_sync.message }}</div>{% endif %}{% endif %}
+</section>
+
+<section class="panel">
+  <form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}<input type="hidden" name="action" value="save">
+    <div class="grid">
+      <div class="fld wide"><label for="{{ form.site_url.id_for_label }}">{{ form.site_url.label|pt }}</label>
+        <input class="p-input" dir="ltr" name="site_url" id="{{ form.site_url.id_for_label }}" value="{{ form.site_url.value|default:'' }}" placeholder="sc-domain:example.com">
+        {% for e in form.site_url.errors %}<em>{{ e|pt }}</em>{% endfor %}</div>
+      <div class="fld wide"><label for="{{ form.key_file.id_for_label }}">{{ form.key_file.label|pt }}</label>
+        <input class="p-file" type="file" name="key_file" id="{{ form.key_file.id_for_label }}" accept=".json,application/json">
+        {% if saved.credentials %}<small>{{ "کلید ذخیره شده است؛ برای تغییر، فایل جدید انتخاب کنید."|pt }}</small>
+        <label><input class="p-check" type="checkbox" name="clear_key"> {{ form.clear_key.label|pt }}</label>{% endif %}
+        {% for e in form.key_file.errors %}<em>{{ e|pt }}</em>{% endfor %}</div>
+      <div class="fld wide"><label for="{{ form.proxy_url.id_for_label }}">{{ form.proxy_url.label|pt }}</label>
+        <input class="p-input" dir="ltr" type="password" autocomplete="new-password" name="proxy_url" id="{{ form.proxy_url.id_for_label }}" placeholder="http://user:pass@host:port">
+        <small>{{ "فقط اگر سرور به گوگل دسترسی ندارد."|pt }}</small>
+        {% if saved.proxy_url %}<label><input class="p-check" type="checkbox" name="clear_proxy"> {{ form.clear_proxy.label|pt }}</label>{% endif %}
+        {% for e in form.proxy_url.errors %}<em>{{ e|pt }}</em>{% endfor %}</div>
+      <div class="fld wide"><label><input class="p-check" type="checkbox" name="auto_sync"{% if form.auto_sync.value %} checked{% endif %}> {{ form.auto_sync.label|pt }}</label></div>
+    </div>
+    <div class="actions" style="margin-top:14px"><button class="btn primary" type="submit"><i class="bi bi-check2"></i>{{ "ذخیره"|pt }}</button></div>
+  </form>
+</section>
+
+{% if configured %}
+<section class="panel">
+  <form method="post">{% csrf_token %}
+    <div class="actions">
+      <button class="btn ghost" type="submit" name="action" value="test"><i class="bi bi-plug"></i>{{ "تست اتصال"|pt }}</button>
+      <button class="btn ghost" type="submit" name="action" value="sync"><i class="bi bi-arrow-repeat"></i>{{ "دریافت همین حالا"|pt }}</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

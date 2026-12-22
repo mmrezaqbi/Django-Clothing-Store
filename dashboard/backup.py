@@ -27,7 +27,7 @@ from payments.fields import EncryptedCharField
 FORMAT = 1
 NULL = "\\N"
 FORMULA = ("=", "+", "-", "@", "\t", "\r", "'")       # a spreadsheet would run a cell that starts like this
-MEDIA_TYPES = {".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif", ".ico", ".mp4", ".webm", ".mov", ".pdf"}
+MEDIA_TYPES = {".jpg", ".jpeg", ".jfif", ".bmp", ".tif", ".tiff", ".png", ".webp", ".avif", ".gif", ".ico", ".mp4", ".webm", ".mov", ".pdf"}
 SKIP = {"contenttypes.contenttype", "auth.permission", "sessions.session"}
 
 # scope -> (tables of the export, tables they point to: added only where missing, never overwritten)
@@ -278,6 +278,18 @@ def _drop_dangling(chosen, written):
                 missing._raw_delete(connection.alias)
 
 
+def _readable(path, root):
+    """The web server is often another user: give restored files the rights Django gives an upload."""
+    folder_mode = settings.FILE_UPLOAD_DIRECTORY_PERMISSIONS or 0o755
+    targets = [(path, settings.FILE_UPLOAD_PERMISSIONS or 0o644)]
+    targets += [(folder, folder_mode) for folder in path.parents if folder == root or root in folder.parents]
+    for target, mode in targets:
+        try:
+            target.chmod(mode)
+        except OSError:                                 # owned by someone else: leave it as it is
+            pass
+
+
 def _restore_media(archive):
     root = Path(settings.MEDIA_ROOT).resolve()
     saved = 0
@@ -293,6 +305,7 @@ def _restore_media(archive):
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(archive.read(name))
+        _readable(path, root)
         saved += 1
     return saved
 

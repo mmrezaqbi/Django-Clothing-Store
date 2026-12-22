@@ -1,9 +1,13 @@
 import io
+import os
+import shutil
 import tempfile
 import zipfile
 from decimal import Decimal
+from pathlib import Path
 from unittest import mock
 
+from django.conf import settings
 from django.contrib.auth.models import Group, Permission, User
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
@@ -104,6 +108,21 @@ class BackupTests(MediaMixin, TransactionTestCase):
         data.seek(0)
         self.assertEqual(backup.restore(data, "articles")["media"], 0)
         self.assertIsNone(Article.objects.get().author)
+
+
+class RestoredFilesTests(MediaMixin, TestCase):
+    def test_every_picture_comes_back_readable_by_the_web_server(self):
+        root = Path(settings.MEDIA_ROOT)
+        (root / "categories").mkdir()
+        (root / "categories" / "a.jfif").write_bytes(b"x")
+        data = backup.export("all")
+        shutil.rmtree(root / "categories")
+        old = os.umask(0o077)                             # a strict server
+        self.addCleanup(os.umask, old)
+        self.assertEqual(backup.restore(data, "all")["media"], 1)
+        if os.name == "posix":
+            self.assertEqual((root / "categories" / "a.jfif").stat().st_mode & 0o777, 0o644)
+            self.assertEqual((root / "categories").stat().st_mode & 0o777, 0o755)
 
 
 class BackupScreenTests(MediaMixin, TestCase):

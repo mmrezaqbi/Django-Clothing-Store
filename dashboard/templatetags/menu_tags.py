@@ -11,6 +11,8 @@ panel_i18n.TEXTS.update({
     "مقالات و محتوا": ("Articles & content", "المقالات والمحتوى"),
     "آمار و سئو": ("Analytics & SEO", "الإحصاءات والسيو"),
     "تنظیمات": ("Settings", "الإعدادات"),
+    "جست‌وجو در منو": ("Search the menu", "ابحث في القائمة"),
+    "موردی در منو پیدا نشد.": ("No menu item matches.", "لا يوجد عنصر مطابق في القائمة."),
 })
 
 # (title, icon, registry group titles it contains)

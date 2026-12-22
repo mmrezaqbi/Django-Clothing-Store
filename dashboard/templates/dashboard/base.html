@@ -12,28 +12,42 @@
   <link href="{% static 'dashboard/css/panel.css' %}?v=5" rel="stylesheet">
   <link href="{% static 'dashboard/css/panel-ui.css' %}?v=5" rel="stylesheet">
   <link href="{% static 'dashboard/css/menu.css' %}?v=2" rel="stylesheet">
+  <link href="{% static 'dashboard/css/sidebar.css' %}?v=1" rel="stylesheet">
 </head>
 <body data-combo-hint="{{ 'ترکیب‌ها خودکار از روی سایزها و رنگ‌های انتخاب‌شده ساخته می‌شوند؛ فقط تعداد (موجودی) هر ترکیب را وارد کنید و ذخیره بزنید.'|pt }}" data-t-filter="{{ 'جست‌وجو در گزینه‌ها…'|pt }}">
 <div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="shell">
   <div class="scrim" id="scrim" hidden></div>
   <aside class="side" id="side">
-    <a class="brand" href="{% url 'dashboard:home' %}">
-      {% if site.logo %}<img src="{{ site.logo.url }}" alt="">{% else %}<span class="mark">{{ site.site_name|default:"B"|slice:":1" }}</span>{% endif %}
-      <span>{{ site.site_name|default:"Babak Raad" }}<small>{{ "پنل مدیریت"|pt }}</small></span>
-    </a>
-    <nav>
-      <a class="nav-i {% if request.resolver_match.url_name == 'home' %}on{% endif %}" href="{% url 'dashboard:home' %}"><i class="bi bi-grid-1x2"></i>{{ "نمای کلی"|pt }}</a>
+    <div class="side-head">
+      <a class="brand" href="{% url 'dashboard:home' %}">
+        {% if site.logo %}<img src="{{ site.logo.url }}" alt="">{% else %}<span class="mark">{{ site.site_name|default:"B"|slice:":1" }}</span>{% endif %}
+        <span>{{ site.site_name|default:"Babak Raad" }}<small>{{ "پنل مدیریت"|pt }}</small></span>
+      </a>
+      <button class="side-x" type="button" id="sideClose" aria-label="{{ 'بستن منو'|pt }}"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <label class="side-search">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input type="search" id="sideQ" autocomplete="off" placeholder="{{ 'جست‌وجو در منو'|pt }}" aria-label="{{ 'جست‌وجو در منو'|pt }}">
+    </label>
+    <nav id="sideNav">
+      <a class="nav-i {% if request.resolver_match.url_name == 'home' %}on{% endif %}" href="{% url 'dashboard:home' %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}><i class="bi bi-grid-1x2"></i><span>{{ "نمای کلی"|pt }}</span></a>
       {% panel_menu as menu %}
       {% for s in menu %}
       <details class="msec" name="panel-menu" {% if s.open %}open{% endif %}>
-        <summary><i class="bi {{ s.icon }}"></i>{{ s.title|pt }}</summary>
+        <summary><i class="bi {{ s.icon }}"></i><span>{{ s.title|pt }}</span></summary>
         {% for l in s.links %}
-        <a class="nav-i {% if l.on %}on{% endif %}" href="{{ l.url }}"><i class="bi {{ l.icon }}"></i>{{ l.title|pt }}</a>
+        <a class="nav-i {% if l.on %}on{% endif %}" href="{{ l.url }}"{% if l.on %} aria-current="page"{% endif %}><i class="bi {{ l.icon }}"></i><span>{{ l.title|pt }}</span></a>
         {% endfor %}
       </details>
       {% endfor %}
+      <p class="side-empty" hidden>{{ "موردی در منو پیدا نشد."|pt }}</p>
     </nav>
+    <a class="side-foot" href="/" target="_blank" rel="noopener">
+      <span class="side-ava">{{ request.user.get_username|slice:":1"|upper }}</span>
+      <span><b>{{ request.user.get_username }}</b><small>{{ "مشاهدهٔ سایت"|pt }}</small></span>
+      <i class="bi bi-box-arrow-up-left" aria-hidden="true"></i>
+    </a>
   </aside>
   <div class="main">
     <header class="top">
@@ -55,5 +69,6 @@
   </div>
 </div>
 <script src="{% static 'dashboard/js/panel.js' %}?v=5" defer></script>
+<script src="{% static 'dashboard/js/sidebar.js' %}?v=1" defer></script>
 </body>
 </html>

@@ -2,8 +2,10 @@ import io
 import tempfile
 import zipfile
 from decimal import Decimal
+from pathlib import Path
 from unittest import mock
 
+from django.conf import settings
 from django.contrib.auth.models import Group, Permission, User
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
@@ -11,7 +13,7 @@ from django.urls import reverse
 from blog.models import Article
 from orders.models import Order
 from payments.models import PaymentGateway
-from shop.models import Category, Color, Product, ProductVariant, Size
+from shop.models import Category, Color, Product, ProductImage, ProductVariant, Size
 
 from . import backup
 
@@ -104,6 +106,26 @@ class BackupTests(MediaMixin, TransactionTestCase):
         data.seek(0)
         self.assertEqual(backup.restore(data, "articles")["media"], 0)
         self.assertIsNone(Article.objects.get().author)
+
+
+class BackupMediaTests(MediaMixin, TransactionTestCase):
+    def test_files_move_to_a_new_server_and_missing_ones_are_reported(self):
+        root = Path(settings.MEDIA_ROOT)
+        for name in ("products/gallery/a.jfif", "products/videos/b.m4v", "editor/inside text.png"):
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_bytes(b"data")
+        product = Product.objects.create(name="p", slug="p", price=Decimal("1"), try_on_video="products/videos/b.m4v",
+                                         description='<img src="/media/editor/inside%20text.png">')
+        ProductImage.objects.create(product=product, image="products/gallery/a.jfif")
+        ProductImage.objects.create(product=product, image="products/gallery/gone.jpg")
+        data = backup.export("products")
+        with zipfile.ZipFile(data) as archive:
+            self.assertEqual(archive.read("missing-files.txt"), b"products/gallery/gone.jpg")
+        data.seek(0)
+        with tempfile.TemporaryDirectory() as other, override_settings(MEDIA_ROOT=other):
+            result = backup.restore(data, "products")
+            self.assertEqual((result["media"], result["missing"]), (3, ["products/gallery/gone.jpg"]))
+            self.assertTrue((Path(other) / "editor/inside text.png").is_file())
 
 
 class BackupScreenTests(MediaMixin, TestCase):

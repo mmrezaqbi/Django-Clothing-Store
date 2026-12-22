@@ -51,4 +51,7 @@ def backup_screen(request):
                 audit.record(request.user, SiteSettings.load(), CHANGE, [f"restore {scope}"])
             messages.success(request, t("بازیابی انجام شد. تعداد ردیف: {rows}، فایل: {files}").format(
                 rows=sum(result["rows"].values()), files=result["media"]))
+            if result["missing"]:
+                messages.warning(request, t("{count} فایل در این سرور پیدا نشد، از جمله: {names}").format(
+                    count=len(result["missing"]), names="، ".join(result["missing"][:5])))
     return redirect("dashboard:backup")

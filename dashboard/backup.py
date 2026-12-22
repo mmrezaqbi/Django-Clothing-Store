@@ -7,9 +7,11 @@ stored dates stay as they were. It is one transaction: a file that does not fit 
 import csv
 import io
 import json
+import re
 import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
+from urllib.parse import unquote
 
 from django.apps import apps
 from django.conf import settings
@@ -21,13 +23,15 @@ from django.core.management.color import no_style
 from django.db import DatabaseError, connection, models, transaction
 from django.utils import timezone
 
+from config.uploads import IMAGE_EXTENSIONS, VIDEO_EXTENSIONS
 from payments.crypto import decrypt, encrypt
 from payments.fields import EncryptedCharField
 
 FORMAT = 1
 NULL = "\\N"
 FORMULA = ("=", "+", "-", "@", "\t", "\r", "'")       # a spreadsheet would run a cell that starts like this
-MEDIA_TYPES = {".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif", ".ico", ".mp4", ".webm", ".mov", ".pdf"}
+# every type the upload check accepts (so no accepted picture or video is left out of a backup), and PDF
+MEDIA_TYPES = set().union(VIDEO_EXTENSIONS, *IMAGE_EXTENSIONS.values(), {".pdf"})
 SKIP = {"contenttypes.contenttype", "auth.permission", "sessions.session"}
 
 # scope -> (tables of the export, tables they point to: added only where missing, never overwritten)
@@ -111,11 +115,25 @@ def _file_fields(model):
     return [f.attname for f in model._meta.concrete_fields if isinstance(f, models.FileField)]
 
 
+def _text_media(value):
+    """Uploaded files that a text (article body, description ...) shows by their address."""
+    if not isinstance(value, str) or settings.MEDIA_URL not in value:
+        return set()
+    return {unquote(n) for n in re.findall(re.escape(settings.MEDIA_URL) + r"""([^"'\s()<>?#,\\]+)""", value)}
+
+
+def _media_file(name):
+    """The file of this name inside MEDIA_ROOT, or None."""
+    root = Path(settings.MEDIA_ROOT).resolve()
+    path = (root / name).resolve()
+    return path if root in path.parents and path.is_file() else None
+
+
 def export(scope, with_media=True):
     """An open temporary file holding the ZIP."""
     chosen, extra = _models(scope)
     target = tempfile.TemporaryFile()
-    media, counts = set(), {}
+    media, counts, missing = set(), {}, []
     with transaction.atomic(), zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
         for label, model in chosen.items():
             fields = model._meta.concrete_fields
@@ -126,18 +144,26 @@ def export(scope, with_media=True):
             for row in model._base_manager.order_by("pk").values(*[f.attname for f in fields]).iterator(2000):
                 writer.writerow([_encode(f, row[f.attname]) for f in fields])
                 media.update(row[name] for name in _file_fields(model) if row[name])
+                for value in row.values():
+                    media.update(_text_media(value))
                 counts[label] += 1
             archive.writestr(f"data/{label}.csv", text.getvalue().encode("utf-8-sig"))    # BOM: Excel reads Persian
         if with_media:
             root = Path(settings.MEDIA_ROOT)
-            if scope == "all" and root.is_dir():       # also pictures placed inside texts
-                media = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+            if scope == "all" and root.is_dir():       # also files that no row names (image copies ...)
+                media.update(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
             for name in sorted(media):
-                path = root / name
-                if path.suffix.lower() in MEDIA_TYPES and path.is_file():
-                    archive.write(path, f"media/{name}", compress_type=zipfile.ZIP_STORED)
+                path = _media_file(name)
+                if path is None or path.suffix.lower() not in MEDIA_TYPES:
+                    if not Path(name).name.startswith("."):
+                        missing.append(name)
+                    continue
+                archive.write(path, f"media/{name}", compress_type=zipfile.ZIP_STORED)
+            if missing:                                 # never leave a file out silently
+                archive.writestr("missing-files.txt", "\n".join(missing))
         archive.writestr("manifest.json", json.dumps(
-            {"format": FORMAT, "scope": scope, "created": timezone.now().isoformat(), "rows": counts}, indent=1))
+            {"format": FORMAT, "scope": scope, "created": timezone.now().isoformat(), "rows": counts,
+             "missing": missing}, indent=1))
     target.seek(0)
     return target
 
@@ -297,6 +323,22 @@ def _restore_media(archive):
     return saved
 
 
+def _missing_media(chosen, written):
+    """Files that restored rows name but that are not on this server."""
+    names = set()
+    for label, pks in written.items():
+        model = chosen[label]
+        columns = [f.attname for f in model._meta.concrete_fields
+                   if isinstance(f, (models.FileField, models.TextField, models.JSONField))]
+        for row in model._base_manager.filter(pk__in=pks).values_list(*columns) if columns else ():
+            for column, value in zip(columns, row):
+                if isinstance(model._meta.get_field(column), models.FileField):
+                    names.update([value] if value else [])
+                else:
+                    names.update(_text_media(value))
+    return sorted(n for n in names if _media_file(n) is None)
+
+
 def _make_image_copies(chosen, written):
     from shop.images import make_derivatives
     for label, pks in written.items():
@@ -311,7 +353,7 @@ def restore(source, scope, replace=False):
     """
     Merge (default): rows of the file are added or written over the matching ones; nothing is deleted.
     Replace (whole-site backup only): the site becomes exactly what the file holds.
-    Returns {"rows": {table: count}, "media": count}.
+    Returns {"rows": {table: count}, "media": count, "missing": [file names]}.
     """
     try:
         archive = zipfile.ZipFile(source)
@@ -340,4 +382,4 @@ def restore(source, scope, replace=False):
         media = _restore_media(archive)
     _make_image_copies(chosen, written)
     cache.clear()
-    return {"rows": counts, "media": media}
+    return {"rows": counts, "media": media, "missing": _missing_media(chosen, written)}

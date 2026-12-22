@@ -87,3 +87,5 @@ urlpatterns += i18n_patterns(
     prefix_default_language=True,
 )
 
+# uploaded files while DEBUG=True (local computer); on the live server nginx / Apache serves them
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

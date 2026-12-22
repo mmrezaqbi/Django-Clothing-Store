@@ -676,6 +676,9 @@ TEXTS.update({
         "I know current data will be overwritten by the file", "أعلم أن البيانات الحالية ستُستبدل ببيانات الملف"),
     "بازیابی": ("Restore", "استعادة"),
     "اول فایل ZIP خروجی را انتخاب کنید.": ("Choose the exported ZIP first.", "اختر ملف ZIP أولًا."),
+    "{count} فایل در این سرور پیدا نشد، از جمله: {names}": (
+        "{count} files were not found on this server, including: {names}",
+        "لم يُعثر على {count} ملف على هذا الخادم، منها: {names}"),
     "برای بازیابی، تأیید را تیک بزنید.": ("Tick the confirmation to restore.", "ضع علامة التأكيد للاستعادة."),
     "بازیابی انجام نشد و چیزی تغییر نکرد:": ("Restore failed; nothing changed:", "فشلت الاستعادة ولم يتغير شيء:"),
     "بازیابی انجام شد. تعداد ردیف: {rows}، فایل: {files}": ("Restored. Rows: {rows}, files: {files}", "تمت الاستعادة. الصفوف: {rows}، الملفات: {files}"),

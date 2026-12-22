@@ -1,0 +1,51 @@
+/* The sidebar is a hamburger drawer at every screen width, with collapsible categories. */
+.shell{grid-template-columns:minmax(0,1fr)!important}
+.side{position:fixed;z-index:20;inset-block:0;inset-inline-start:0;width:min(272px,86vw);overflow-y:auto;
+  visibility:hidden;transform:translateX(105%);transition:transform .35s var(--ease),visibility 0s linear .35s}
+[dir=ltr] .side{transform:translateX(-105%)}
+.side.open{visibility:visible;transform:none!important;transition:transform .35s var(--ease)}
+.scrim{position:fixed;inset:0}
+.menu-btn{display:inline-grid}
+.msec{margin:4px 0}
+.msec summary{display:flex;gap:10px;align-items:center;padding:11px 13px;border-radius:12px;cursor:pointer;
+  list-style:none;font-weight:600}
+.msec summary::-webkit-details-marker{display:none}
+.msec summary::after{content:"▾";margin-inline-start:auto;transition:transform .25s}
+.msec[open] summary::after{transform:rotate(180deg)}
+.msec summary:hover{background:rgba(53,232,220,.08)}
+.msec .nav-i{margin-inline-start:12px}
+
+/* ---- 3D motion ------------------------------------------------------------------------------------------- */
+:root{--menu-ease:cubic-bezier(.16,1,.3,1);interpolate-size:allow-keywords}
+.side{--turn:-50deg;transform-origin:right center;backface-visibility:hidden;
+  transform:perspective(1100px) translateX(105%) rotateY(var(--turn));
+  transition:transform .55s var(--menu-ease),visibility 0s linear .55s}
+[dir=ltr] .side{--turn:50deg;transform-origin:left center;
+  transform:perspective(1100px) translateX(-105%) rotateY(var(--turn))}
+.side.open{box-shadow:0 0 70px rgba(0,0,0,.65);transition:transform .7s var(--menu-ease)}
+.scrim:not([hidden]){animation:menu-fade .45s ease both}
+
+/* categories drop in one after another */
+.side.open nav>*{animation:menu-flip .6s var(--menu-ease) backwards}
+.side.open nav>:nth-child(1){animation-delay:.08s}
+.side.open nav>:nth-child(2){animation-delay:.13s}
+.side.open nav>:nth-child(3){animation-delay:.18s}
+.side.open nav>:nth-child(4){animation-delay:.23s}
+.side.open nav>:nth-child(5){animation-delay:.28s}
+.side.open nav>:nth-child(6){animation-delay:.33s}
+
+/* opening a category: smooth height (where the browser supports it) and links unfolding in 3D */
+.msec::details-content{height:0;overflow:clip;opacity:0;
+  transition:height .45s var(--menu-ease),opacity .3s,content-visibility .45s allow-discrete}
+.msec[open]::details-content{height:auto;opacity:1}
+.msec[open] .nav-i{animation:menu-flip .5s var(--menu-ease) backwards}
+.msec[open] .nav-i:nth-of-type(2){animation-delay:.04s}
+.msec[open] .nav-i:nth-of-type(3){animation-delay:.08s}
+.msec[open] .nav-i:nth-of-type(4){animation-delay:.12s}
+.msec[open] .nav-i:nth-of-type(5){animation-delay:.16s}
+.msec[open] .nav-i:nth-of-type(n+6){animation-delay:.2s}
+
+@keyframes menu-flip{from{opacity:0;transform:perspective(700px) rotateX(-70deg) translateY(-8px);transform-origin:top}
+  to{opacity:1;transform:none;transform-origin:top}}
+@keyframes menu-fade{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.side,.msec::details-content{transition:none!important}.side nav *,.scrim{animation:none!important}}

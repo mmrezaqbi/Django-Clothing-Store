@@ -1,0 +1,84 @@
+/* Liquid glass for the whole panel. Loaded last; colours come from panel.css tokens. */
+:root{
+  --lg:linear-gradient(160deg,rgba(130,225,235,.13),rgba(16,46,62,.46) 30%,rgba(7,22,33,.58) 75%,rgba(80,125,215,.16));
+  --lg-blur:blur(24px) saturate(175%);
+  --lg-shine:inset 0 1px 1px rgba(255,255,255,.28),inset 0 -1px 1px rgba(150,240,255,.14),inset 0 0 26px rgba(150,240,245,.06);
+  --lg-drop:0 22px 46px -22px rgba(0,0,0,.75);
+  --lg-line:rgba(190,245,250,.14);
+  --lg-jelly:linear-gradient(175deg,rgba(225,255,252,.95),rgba(80,230,222,.88) 45%,rgba(24,176,198,.9));
+}
+/* colour behind the glass, so there is something to refract */
+.ambient i{opacity:.55}.ambient i:nth-child(3){opacity:.42}
+
+/* floating top bar */
+.top{top:10px;margin:10px 16px 0;border:1px solid var(--lg-line);border-radius:26px;padding:10px 18px;
+  background:var(--lg);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:var(--lg-shine),var(--lg-drop)}
+
+/* cards */
+.panel,.tile,.toast,.login-card{background:var(--lg);border:1px solid var(--lg-line);
+  -webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:var(--lg-shine),var(--lg-drop)}
+.panel{border-radius:26px}.panel:hover{border-color:rgba(190,245,250,.26);box-shadow:var(--lg-shine),var(--lg-drop)}
+.panel::after,.login-card::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(150deg,rgba(255,255,255,.55),transparent 22%,transparent 76%,rgba(150,240,255,.35));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
+.tile{border-radius:26px}
+.tile:hover{border-color:rgba(53,232,220,.45);box-shadow:var(--lg-shine),var(--lg-drop),0 0 34px -10px var(--aqua-glow)}
+.cube{border-radius:17px;box-shadow:inset 0 1px 1px #fff,inset 0 -8px 12px rgba(4,70,90,.3),0 12px 22px -8px var(--aqua-glow)}
+.login-card{border-radius:32px}
+
+/* buttons are capsules of glass; the primary one is a tinted droplet */
+.btn,.btn.sm{border-radius:99px}
+.btn.ghost,.icon-btn,.chip{background:linear-gradient(180deg,rgba(220,255,255,.12),rgba(255,255,255,.04));border:1px solid var(--lg-line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 8px 18px -12px #000}
+.btn.ghost:hover,.icon-btn:hover,.chip:hover{border-color:rgba(53,232,220,.55);background:rgba(120,240,235,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 22px -12px var(--aqua-glow)}
+.btn.ghost:active,.btn.primary:active,.btn.danger:active{transform:scale(.97);box-shadow:inset 0 2px 6px rgba(0,0,0,.3)}
+.icon-btn{border-radius:50%}
+.btn.primary,.btn.primary:hover,.chip.on,.sec-tabs button[aria-selected=true],.lang-tabs button[aria-selected=true],
+.lang-switch button.on,.msel-chip[aria-pressed=true]{color:var(--aqua-ink);background:var(--lg-jelly);border-color:transparent;
+  box-shadow:inset 0 1px 1px #fff,inset 0 -6px 10px rgba(4,90,110,.22),0 10px 22px -10px var(--aqua)}
+.btn.danger{background:linear-gradient(175deg,#ffc1c7,#ff6b7a 45%,#cd4053);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.7),0 10px 22px -10px var(--red)}
+
+/* segmented controls */
+.sec-tabs,.lang-tabs,.lang-switch{border:1px solid var(--lg-line);border-radius:99px;background:var(--lg);
+  -webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:var(--lg-shine),var(--lg-drop)}
+.sec-tabs button,.lang-tabs button,.lang-switch button{border-radius:99px}
+.lang-switch{box-shadow:var(--lg-shine)}
+.formbar{top:calc(var(--top-h) + 16px);background:none}
+.lang-tabs{top:calc(var(--top-h) + 16px)}
+.formbar .lang-tabs{top:auto;-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur)}
+
+/* fields are pressed into the glass */
+.p-input,.p-file{border-radius:16px;background:rgba(2,14,21,.38);border-color:var(--lg-line);
+  box-shadow:inset 0 2px 7px rgba(0,0,0,.34),inset 0 -1px 0 rgba(255,255,255,.1)}
+.p-input:focus,.p-file:focus{background:rgba(4,22,32,.66)}
+select.p-input option,select.p-input optgroup{background:#0a1f2b;color:var(--tx)}
+
+/* inner surfaces: tinted only, no second blur */
+.rowcard,.ss-item,.tbl.cardify tr{border-radius:20px;border-color:var(--lg-line);background:rgba(180,240,250,.045);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.imgf-prev,.imgf-drop{border-radius:18px}
+.badge{box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.tbl th{color:#a5cbd3}
+.tbl tbody tr:hover,[dir=ltr] .tbl tbody tr:hover{background:rgba(150,240,245,.08)}
+.tbl td:first-child{border-start-start-radius:14px;border-end-start-radius:14px}
+.tbl td:last-child{border-start-end-radius:14px;border-end-end-radius:14px}
+
+/* save bar */
+.editform .actions{bottom:10px;padding:10px 12px;border:1px solid var(--lg-line);border-radius:30px;background:var(--lg);
+  -webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:var(--lg-shine),var(--lg-drop)}
+
+/* phones: fewer blur layers, more solid cards */
+@media(max-width:900px){
+  .top{top:calc(8px + var(--safe-t));margin:8px 10px 0;padding:8px 12px;border-radius:22px;
+    -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);background:var(--lg)}
+  .panel,.tile,.toast{-webkit-backdrop-filter:none;backdrop-filter:none;
+    background:linear-gradient(160deg,rgba(28,66,82,.9),rgba(9,26,36,.94) 40%,rgba(14,30,52,.94))}
+  .panel{border-radius:22px}
+  .lang-tabs{top:0}
+}
+@media(prefers-reduced-transparency:reduce){
+  .top,.panel,.tile,.toast,.login-card,.sec-tabs,.lang-tabs,.editform .actions{background:#0c2431;-webkit-backdrop-filter:none;backdrop-filter:none}
+}

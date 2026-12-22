@@ -1,3 +1,5 @@
+import re
+
 from django.shortcuts import render
 from django.utils import translation
 
@@ -5,6 +7,7 @@ from .models import SiteSettings
 from .panel_i18n import LANGUAGE_COOKIE, PANEL_LANGUAGES
 
 SKIP = ("/panel/", "/admin/", "/static/", "/media/", "/payments/callback/", "/api/fibonacci/")
+GOOGLE_FILE = re.compile(r"^/google[0-9a-z]+\.html$")     # ownership check must pass during maintenance
 
 
 class PanelLanguageMiddleware:
@@ -30,7 +33,7 @@ class MaintenanceMiddleware:
 
     def __call__(self, request):
         user = getattr(request, "user", None)
-        if not request.path.startswith(SKIP) and not (user and user.is_authenticated and user.is_staff):
+        if not request.path.startswith(SKIP) and not GOOGLE_FILE.match(request.path) and not (user and user.is_authenticated and user.is_staff):
             if SiteSettings.cached().maintenance_mode:
                 return render(request, "dashboard/maintenance.html", status=503)
         return self.get_response(request)

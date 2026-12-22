@@ -7,7 +7,7 @@ from dashboard import audit
 from dashboard.panel_i18n import t
 from dashboard.views import page, panel_required
 
-from . import auto
+from . import auto, ownership
 from .client import Client, SearchConsoleError, config, is_configured
 from .forms import ConnectionForm
 from .models import SearchConsoleSettings, SyncRun
@@ -45,6 +45,19 @@ def connection(request):
             messages.success(request, t("اتصال برقرار است. تعداد نقشهٔ سایت ثبت‌شده: {n}").format(n=len(found)))
         except SearchConsoleError as exc:
             messages.error(request, f"{t('اتصال برقرار نشد:')} {exc}")
+        return redirect("dashboard:search_console")
+    elif action == "claim":
+        try:
+            ownership.claim()
+            SearchConsoleSettings.objects.filter(pk=1).update(sync_started_at=None)    # allow a download at once
+            audit.record(request.user, saved, audit.CHANGE, ["verification_file"])
+            messages.success(request, t("مالکیت تأیید شد. حالا «دریافت همین حالا» را بزنید."))
+        except SearchConsoleError as exc:
+            messages.error(request, f"{t('تأیید مالکیت انجام نشد:')} {exc}")
+            project = saved.client_email.partition("@")[2].removesuffix(".iam.gserviceaccount.com")
+            if "siteverification" in str(exc).lower().replace(" ", "") or "Site Verification API" in str(exc):
+                messages.info(request, "https://console.developers.google.com/apis/api/"
+                                       f"siteverification.googleapis.com/overview?project={project}")
         return redirect("dashboard:search_console")
     elif action == "sync":
         if not is_configured():

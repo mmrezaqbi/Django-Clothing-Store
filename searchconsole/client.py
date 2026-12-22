@@ -5,6 +5,7 @@ Only the standard library and `cryptography` (already a dependency) are needed. 
 import base64
 import json
 import time
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import ProxyHandler, Request, build_opener, urlopen
@@ -17,6 +18,10 @@ SCOPE = "https://www.googleapis.com/auth/webmasters.readonly"
 TOKEN_URI = "https://oauth2.googleapis.com/token"
 API = "https://www.googleapis.com/webmasters/v3"
 INSPECT = "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect"
+VERIFY = "https://www.googleapis.com/siteVerification/v1"
+# only for claim(): verifying ownership and adding the property need more than reading
+OWNER_SCOPE = "https://www.googleapis.com/auth/siteverification https://www.googleapis.com/auth/webmasters"
+ATTEMPTS = 3              # a connection that drops half way (SSL: UNEXPECTED_EOF) usually works the next time
 ROW_LIMIT = 25000
 TIMEOUT = 30
 
@@ -55,11 +60,24 @@ def read_account(text):
         raise SearchConsoleError(f"The service account file cannot be used ({type(exc).__name__}).") from None
 
 
+def _read(request, proxy):
+    opener = build_opener(ProxyHandler({"http": proxy, "https": proxy})).open if proxy else urlopen
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            with opener(request, timeout=TIMEOUT) as response:
+                return response.read()
+        except HTTPError:                                   # Google answered: asking again changes nothing
+            raise
+        except (URLError, HTTPException, OSError) as exc:
+            # a timeout already cost TIMEOUT seconds, so it is not repeated
+            if attempt == ATTEMPTS or isinstance(getattr(exc, "reason", exc), TimeoutError):
+                raise
+            time.sleep(attempt)
+
+
 def _open(request, proxy=""):
     try:
-        opener = build_opener(ProxyHandler({"http": proxy, "https": proxy})).open if proxy else urlopen
-        with opener(request, timeout=TIMEOUT) as response:
-            return json.loads(response.read() or b"{}")
+        return json.loads(_read(request, proxy) or b"{}")
     except HTTPError as exc:
         body = exc.read().decode(errors="replace")
         try:
@@ -68,7 +86,7 @@ def _open(request, proxy=""):
         except (ValueError, KeyError, TypeError):
             detail = body
         raise SearchConsoleError(f"HTTP {exc.code}: {str(detail)[:300]}", exc.code) from exc
-    except (URLError, OSError, ValueError) as exc:           # no network, timeout, not JSON
+    except (URLError, HTTPException, OSError, ValueError) as exc:    # no network, timeout, not JSON
         raise SearchConsoleError(f"Google is unreachable: {getattr(exc, 'reason', exc)}") from exc
 
 
@@ -77,7 +95,8 @@ def _b64(data):
 
 
 class Client:
-    def __init__(self):
+    def __init__(self, scope=SCOPE):
+        self.scope = scope
         current = config()
         self.site, self.proxy = current["site"], current["proxy"]
         text = current["credentials"]
@@ -96,7 +115,7 @@ class Client:
         if self._token and time.time() < self._expires - 60:
             return self._token
         now = int(time.time())
-        claims = {"iss": self.email, "scope": SCOPE, "aud": TOKEN_URI, "iat": now, "exp": now + 3600}
+        claims = {"iss": self.email, "scope": self.scope, "aud": TOKEN_URI, "iat": now, "exp": now + 3600}
         signing_input = b".".join(_b64(json.dumps(part).encode()) for part in ({"alg": "RS256", "typ": "JWT"}, claims))
         signature = self.key.sign(signing_input, padding.PKCS1v15(), hashes.SHA256())
         form = urlencode({"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
@@ -106,12 +125,12 @@ class Client:
         self._token, self._expires = answer["access_token"], now + int(answer.get("expires_in", 3600))
         return self._token
 
-    def _call(self, url, body=None):
+    def _call(self, url, body=None, method=None):
         headers = {"Authorization": f"Bearer {self.token()}"}
         data = None
         if body is not None:
             data, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
-        return _open(Request(url, data=data, headers=headers), self.proxy)
+        return _open(Request(url, data=data, headers=headers, method=method), self.proxy)
 
     def _property(self):
         return f"{API}/sites/{quote(self.site, safe='')}"
@@ -135,3 +154,20 @@ class Client:
     def inspect(self, url):
         answer = self._call(INSPECT, {"inspectionUrl": url, "siteUrl": self.site})
         return answer.get("inspectionResult", {}).get("indexStatusResult", {})
+
+    # --- ownership, without "Add user" (Search Console may answer "email not found" for new service accounts) ---
+
+    def verification_file(self):
+        """The name of the file Google wants to find at the root of the site."""
+        answer = self._call(f"{VERIFY}/token",
+                            {"site": {"type": "SITE", "identifier": self.site}, "verificationMethod": "FILE"})
+        return str(answer.get("token", ""))
+
+    def verify_ownership(self):
+        """Google reads the file from the site and records the service account as an owner."""
+        self._call(f"{VERIFY}/webResource?verificationMethod=FILE",
+                   {"site": {"type": "SITE", "identifier": self.site}})
+
+    def add_property(self):
+        """Puts the property in the service account's own Search Console list."""
+        self._call(self._property(), method="PUT")

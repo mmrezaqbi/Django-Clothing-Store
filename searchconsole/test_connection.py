@@ -1,5 +1,7 @@
+import io
 import json
 from unittest import mock
+from urllib.error import URLError
 
 from cryptography.hazmat.primitives import serialization
 from django.contrib.auth.models import User
@@ -75,3 +77,44 @@ class ConnectionScreenTests(TestCase):
     def test_staff_cannot_open_it(self):
         self.client.force_login(User.objects.create_user("staff", password="pw-12345678", is_staff=True))
         self.assertEqual(self.client.get(URL).status_code, 403)
+
+@override_settings(GSC_SITE_URL="", GSC_CREDENTIALS_FILE="")
+class OwnershipTests(TestCase):
+    NAME = "google0a1b2c.html"
+
+    def setUp(self):
+        cache.clear()
+        self.client.force_login(User.objects.create_superuser("boss", "b@x.com", "pw-12345678"))
+        self.client.post(URL, {"action": "save", "site_url": "https://example.com", "key_file": key_file()})
+        self.asked = []
+
+    def google(self, request, timeout):
+        self.asked.append((request.get_method(), request.full_url))
+        answer = {"access_token": "tok"} if request.full_url == gsc.TOKEN_URI else {"token": self.NAME}
+        return io.BytesIO(json.dumps(answer).encode())
+
+    def test_file_is_served_only_after_the_claim(self):
+        self.assertEqual(self.client.get(f"/{self.NAME}").status_code, 404)
+        with mock.patch.object(gsc, "urlopen", self.google):
+            self.client.post(URL, {"action": "claim"})
+        self.client.logout()
+        response = self.client.get(f"/{self.NAME}")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content.decode(), f"google-site-verification: {self.NAME}")
+        self.assertEqual(self.client.get("/google999.html").status_code, 404)
+        self.assertEqual([m for m, _ in self.asked], ["POST", "POST", "POST", "PUT"])
+        self.assertIn("/sites/https%3A%2F%2Fexample.com%2F", self.asked[-1][1])
+
+    def test_a_dropped_connection_is_tried_again(self):
+        answers = [URLError("EOF occurred in violation of protocol"), io.BytesIO(b'{"sitemap": []}')]
+
+        def flaky(request, timeout):
+            if request.full_url == gsc.TOKEN_URI:
+                return io.BytesIO(b'{"access_token": "tok"}')
+            answer = answers.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        with mock.patch.object(gsc, "urlopen", flaky), mock.patch.object(gsc.time, "sleep"):
+            self.assertEqual(gsc.Client().sitemaps(), [])

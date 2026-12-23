@@ -4,6 +4,7 @@ from typing import Callable, Optional
 
 from django import forms
 from django.contrib.auth import get_user_model
+from django.forms import BaseInlineFormSet
 
 from blog.models import Article, ArticleCategory, ArticleImage
 from orders.models import Order, ShippingMethod, ShippingRate, SourceRule, TrafficSource
@@ -16,8 +17,14 @@ from shop.models import (Brand, Category, Color, Product, ProductImage, ProductP
 from .links import LinkPickerWidget
 from .theme import FIELDS as THEME_FIELDS
 from .widgets_color import ColorInput
-from .models import (AboutFeature, AboutPage, AboutStat, AboutTestimonial, Announcement, FooterColumn, MenuItem,
-                     SitePage, SiteSettings, SocialLink)
+from .models import (ContactMessage, ContactPage,
+                     FaqPage, FaqQuestion,
+                     PrivacyBadge, PrivacyCard, PrivacyMeasure, PrivacyNote, PrivacyPage, PrivacyRight,
+                     TermsPage, TermsSection,
+                     AboutFeature, AboutPage, AboutStat, AboutTestimonial, Announcement, FooterColumn, MenuItem,
+                     ReturnCard, ReturnException, ReturnFaq, ReturnPage, ReturnRequirement, ReturnStep,
+                     SitePage, SiteSettings, SocialLink,
+                     SupportFaq, SupportPage, SupportResource, SupportTopic)
 
 
 @dataclass
@@ -97,6 +104,32 @@ def _link_picker(form, name="url"):
 def _header_form(form):
     _header_parent(form)
     _link_picker(form)
+
+
+def _support_form(form):
+    help_text = form.fields["chat_url"].help_text
+    _link_picker(form, "chat_url")
+    form.fields["chat_url"].help_text = help_text        # keep the note about hiding the card
+
+
+def _faq_form(form):
+    help_text = form.fields["button_url"].help_text
+    _link_picker(form, "button_url")
+    form.fields["button_url"].help_text = help_text
+
+
+def _return_form(form):
+    help_text = form.fields["cta_url"].help_text
+    _link_picker(form, "cta_url")
+    form.fields["cta_url"].help_text = help_text
+
+
+class LinkRowFormSet(BaseInlineFormSet):
+    """Inline rows whose 'url' box has the list of the site's pages and links."""
+
+    def add_fields(self, form, index):
+        super().add_fields(form, index)
+        _link_picker(form)
 
 
 def _shipping_method_form(form):
@@ -274,6 +307,86 @@ RESOURCES = [
                  Inline(AboutTestimonial, ("name",) + T3("position") + T3("text") + ("photo", "highlight", "order", "is_active"),
                         "نظرات مشتریان", 0),
              )),
+    Resource("support", SupportPage, "صفحهٔ پشتیبانی", "bi-life-preserver", columns=(), singleton=True,
+             can_add=False, can_delete=False, hook=_support_form,
+             fieldsets=(
+                 ("متن بالای صفحه", T3("title") + T3("description")),
+                 ("راه‌های تماس", ("show_actions", "chat_url", "show_phone", "phone", "show_email", "email")),
+                 ("نمایش بخش‌ها", ("show_topics", "show_resources", "show_faqs")),
+                 ("سئو", T3("seo_title") + T3("meta_description") + ("og_image", "noindex")),
+             ),
+             inlines=(
+                 Inline(SupportTopic, ("icon",) + T3("title") + T3("items") + ("url", "order", "is_active"),
+                        "موضوعات راهنما", 0, LinkRowFormSet),
+                 Inline(SupportResource, ("icon",) + T3("title") + T3("text") + ("url", "order", "is_active"),
+                        "منابع راهنما", 0, LinkRowFormSet),
+                 Inline(SupportFaq, T3("question") + T3("answer") + ("order", "is_active"),
+                        "سؤالات متداول", 0),
+             )),
+    Resource("return-policy", ReturnPage, "صفحهٔ مرجوعی", "bi-arrow-repeat", columns=(), singleton=True,
+             can_add=False, can_delete=False, hook=_return_form,
+             fieldsets=(
+                 ("متن بالای صفحه", T3("title") + T3("description") + ("return_days",)),
+                 ("نمایش بخش‌ها", ("show_cards", "show_requirements", "show_exceptions", "show_steps", "show_faqs", "show_cta")),
+                 ("دکمهٔ پایان صفحه", T3("cta_text") + ("cta_url",)),
+                 ("سئو", T3("seo_title") + T3("meta_description") + ("og_image", "noindex")),
+             ),
+             inlines=(
+                 Inline(ReturnCard, ("icon",) + T3("title") + T3("text") + ("url", "order", "is_active"),
+                        "کارت‌های خلاصه", 0, LinkRowFormSet),
+                 Inline(ReturnRequirement, T3("title") + T3("text") + ("order", "is_active"), "شرایط مرجوعی", 0),
+                 Inline(ReturnException, ("icon",) + T3("title") + ("order", "is_active"), "کالاهای غیرقابل مرجوع", 0),
+                 Inline(ReturnStep, T3("title") + T3("text") + ("order", "is_active"), "مراحل مرجوعی", 0),
+                 Inline(ReturnFaq, T3("question") + T3("answer") + ("order", "is_active"), "سؤالات متداول", 0),
+             )),
+    Resource("terms", TermsPage, "صفحهٔ قوانین", "bi-file-earmark-check", columns=(), singleton=True,
+             can_add=False, can_delete=False,
+             fieldsets=(
+                 ("متن بالای صفحه", T3("title") + T3("description") + ("last_updated",)),
+                 ("نمایش بخش‌ها", ("show_contact",)),
+                 ("سئو", T3("seo_title") + T3("meta_description") + ("og_image", "noindex")),
+             ),
+             inlines=(
+                 Inline(TermsSection, T3("title") + T3("text") + T3("items") + ("list_style",) + T3("note")
+                        + ("note_style", "order", "is_active"), "بخش‌های قوانین", 0),
+             )),
+    Resource("privacy", PrivacyPage, "صفحهٔ حریم خصوصی", "bi-shield-lock", columns=(), singleton=True,
+             can_add=False, can_delete=False,
+             fieldsets=(
+                 ("متن بالای صفحه", T3("title") + T3("description") + ("last_updated",)),
+                 ("نمایش بخش‌ها", ("show_badges", "show_cards", "show_measures", "show_rights", "show_notes", "show_contact")),
+                 ("سئو", T3("seo_title") + T3("meta_description") + ("og_image", "noindex")),
+             ),
+             inlines=(
+                 Inline(PrivacyBadge, ("icon",) + T3("title") + ("order", "is_active"), "برچسب‌های حریم خصوصی", 0),
+                 Inline(PrivacyCard, ("icon",) + T3("title") + T3("items") + ("order", "is_active"), "کارت‌های داده", 0),
+                 Inline(PrivacyMeasure, ("icon",) + T3("title") + T3("text") + ("order", "is_active"), "اقدامات امنیتی", 0),
+                 Inline(PrivacyRight, ("icon",) + T3("title") + T3("text") + ("order", "is_active"), "حقوق کاربر", 0),
+                 Inline(PrivacyNote, T3("title") + T3("text") + ("order", "is_active"), "توضیحات تکمیلی", 0),
+             )),
+    Resource("faq", FaqPage, "صفحهٔ سؤالات متداول", "bi-question-circle", columns=(), singleton=True,
+             can_add=False, can_delete=False, hook=_faq_form,
+             fieldsets=(
+                 ("متن بالای صفحه", T3("title")),
+                 ("کادر تماس", ("show_contact",) + T3("card_title") + T3("card_text") + T3("button_text") + ("button_url",)),
+                 ("سئو", T3("seo_title") + T3("meta_description") + ("og_image", "noindex")),
+             ),
+             inlines=(
+                 Inline(FaqQuestion, T3("question") + T3("answer") + ("order", "is_active"), "پرسش‌ها و پاسخ‌ها", 0),
+             )),
+    Resource("contact", ContactPage, "صفحهٔ تماس با ما", "bi-envelope", columns=(), singleton=True,
+             can_add=False, can_delete=False,
+             fieldsets=(
+                 ("متن بالای صفحه", T3("title")),
+                 ("نمایش بخش‌ها", ("show_info", "show_map", "map_url", "show_form") + T3("form_title")),
+                 ("سئو", T3("seo_title") + T3("meta_description") + ("og_image", "noindex")),
+             )),
+    Resource("contact-messages", ContactMessage, "پیام‌های تماس", "bi-inbox",
+             columns=("name", "email", "subject", "status", "created_at"),
+             search=("name", "email", "subject", "message"), filters=("status",), can_add=False,
+             quick=(("status", "read", "خوانده شد", "bi-eye"), ("status", "answered", "پاسخ داده شد", "bi-check-lg")),
+             fieldsets=(("وضعیت", ("status",)),),
+             info=(("پیام", ("name", "email", "subject", "message", "language", "created_at")),)),
     Resource("header-menu", MenuItem, "منوی هدر", "bi-menu-button-wide",
              columns=("title", "parent", "url", "mega_menu", "order", "is_active"), base={"place": "header"},
              fixed={"place": "header"}, select=("mega_menu",), hook=_header_form,
@@ -309,7 +422,7 @@ GROUPS = [
     ("فروشگاه", "bi-shop", ("products", "reviews", "categories", "brands", "sizes", "garments", "colors")),
     ("سفارش‌ها", "bi-box-seam", ("orders", "shipping-methods", "sources")),
     ("پرداخت", "bi-wallet2", ("payment-settings", "payment-gateways", "payment-transactions")),
-    ("محتوا", "bi-pen", ("articles", "article-categories", "pages", "about")),
+    ("محتوا", "bi-pen", ("articles", "article-categories", "pages", "about", "support", "return-policy", "terms", "privacy", "faq", "contact", "contact-messages")),
     ("ظاهر سایت", "bi-stars", ("settings", "home-hero", "header-menu", "megamenus", "megamenu-tabs", "megamenu-links", "footer-columns", "footer-links", "legal-links", "social", "announcements")),
     ("کاربران", "bi-person-gear", ("users",)),
 ]

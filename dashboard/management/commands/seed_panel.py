@@ -9,14 +9,16 @@ HEADER = [  # (fa, en, ar, url, active)
     ("دسته‌بندی‌ها", "Categories", "الفئات", "#", False),
     ("سبد خرید", "Cart", "السلة", "cart:detail", True),
     ("پرداخت", "Checkout", "الدفع", "orders:checkout", True),
-    ("تماس با ما", "Contact", "اتصل بنا", "#", False),
+    ("تماس با ما", "Contact", "اتصل بنا", "contact", True),
 ]
 FOOTER = {
     ("فروشگاه", "Shop", "المتجر"): [("تازه‌ها", "New Arrivals", "وصل حديثاً"), ("پرفروش‌ها", "Bestsellers", "الأكثر مبيعاً"),
                                    ("تخفیف‌ها", "Sale", "تخفيضات")],
     ("پشتیبانی", "Support", "الدعم"): [("مرکز راهنما", "Help Center", "مركز المساعدة"),
                                       ("ارسال و تحویل", "Shipping Info", "معلومات الشحن"),
-                                      ("مرجوعی", "Returns and Exchanges", "الإرجاع والاستبدال")],
+                                      ("مرجوعی", "Returns and Exchanges", "الإرجاع والاستبدال"),
+                                      ("سؤالات متداول", "FAQ", "الأسئلة الشائعة"),
+                                      ("تماس با ما", "Contact Us", "اتصل بنا")],
 }
 LEGAL = [("قوانین", "Terms", "الشروط"), ("حریم خصوصی", "Privacy", "الخصوصية")]
 ANN = [("🚚 ارسال رایگان برای سفارش‌های واجد شرایط", "🚚 Free shipping on qualifying orders", "🚚 شحن مجاني للطلبات المؤهلة"),
@@ -35,10 +37,14 @@ class Command(BaseCommand):
             for i, ((fa, en, ar), links) in enumerate(FOOTER.items()):
                 col = FooterColumn.objects.create(title_fa=fa, title_en=en, title_ar=ar, order=i)
                 for j, (lf, le, la) in enumerate(links):
+                    url = {"Help Center": "support", "Returns and Exchanges": "return_policy",
+                           "FAQ": "faq", "Contact Us": "contact"}.get(le, "#")
                     MenuItem.objects.create(place="footer", column=col, title_fa=lf, title_en=le, title_ar=la,
-                                            url="#", order=j, is_active=False)
+                                            url=url, order=j, is_active=url != "#")
             for i, (fa, en, ar) in enumerate(LEGAL):
-                MenuItem.objects.create(place="legal", title_fa=fa, title_en=en, title_ar=ar, url="#", order=i, is_active=False)
+                url = {"Terms": "terms", "Privacy": "privacy"}.get(en, "#")
+                MenuItem.objects.create(place="legal", title_fa=fa, title_en=en, title_ar=ar, url=url, order=i,
+                                        is_active=url != "#")
         if not Announcement.objects.exists():
             for i, (fa, en, ar) in enumerate(ANN):
                 Announcement.objects.create(text_fa=fa, text_en=en, text_ar=ar, order=i)

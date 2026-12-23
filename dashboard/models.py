@@ -3,6 +3,7 @@ import uuid
 from urllib.parse import urlencode
 
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models.signals import post_delete, post_save
@@ -632,6 +633,667 @@ class AboutTestimonial(models.Model):
     @property
     def initial(self):
         return self.name[:1]
+
+
+# ---------------------------------------------------------------------------
+# Support page (templates/support.html): every part of the page is edited in the panel
+# ---------------------------------------------------------------------------
+
+class SupportPage(models.Model):
+    """Single row (pk=1). An empty text keeps the template's own translated text."""
+    title_fa, title_en, title_ar = trio("عنوان اصلی", max_length=200)
+    description_fa, description_en, description_ar = trio("توضیح کوتاه زیر عنوان", field=models.TextField)
+
+    show_actions = models.BooleanField("نمایش کارت‌های تماس سریع", default=True)
+    chat_url = models.CharField(
+        "آدرس گفت‌وگوی آنلاین", max_length=300, blank=True,
+        help_text="مثلاً لینک واتساپ یا تلگرام پشتیبانی. خالی = کارت گفت‌وگو نمایش داده نمی‌شود.")
+    show_phone = models.BooleanField("نمایش کارت تلفن", default=True)
+    phone = models.CharField("تلفن پشتیبانی", max_length=40, blank=True,
+                             help_text="خالی = تلفن ثبت‌شده در تنظیمات کلی سایت.")
+    show_email = models.BooleanField("نمایش کارت ایمیل", default=True)
+    email = models.EmailField("ایمیل پشتیبانی", blank=True,
+                              help_text="خالی = ایمیل ثبت‌شده در تنظیمات کلی سایت.")
+
+    show_topics = models.BooleanField("نمایش موضوعات راهنما", default=True)
+    show_resources = models.BooleanField("نمایش منابع راهنما", default=True)
+    show_faqs = models.BooleanField("نمایش سؤالات متداول", default=True)
+
+    seo_title_fa, seo_title_en, seo_title_ar = trio("عنوان سئو", max_length=70)
+    meta_description_fa, meta_description_en, meta_description_ar = trio("توضیح متا (سئو)", field=models.TextField)
+    og_image = models.ImageField("تصویر اشتراک‌گذاری (OG)", upload_to="support/og/", null=True, blank=True,
+                                 help_text="خالی = تصویر پیش‌فرض اشتراک‌گذاری سایت.")
+    noindex = models.BooleanField("عدم نمایش در موتورهای جستجو (noindex)", default=False)
+    updated_at = models.DateTimeField("آخرین ویرایش", auto_now=True)
+
+    class Meta:
+        verbose_name = "صفحهٔ پشتیبانی"
+        verbose_name_plural = "صفحهٔ پشتیبانی"
+
+    title = i18n("title")
+    description = i18n("description")
+    seo_title = i18n("seo_title")
+    meta_description = i18n("meta_description")
+
+    def __str__(self):
+        return "صفحهٔ پشتیبانی"
+
+    @property
+    def chat_link(self):
+        return resolve_link(self.chat_url)
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+
+class SupportTopic(models.Model):
+    page = models.ForeignKey(SupportPage, verbose_name="صفحه", on_delete=models.CASCADE, related_name="topics")
+    icon = models.CharField("آیکون", max_length=40, default="bi-box-seam", validators=[ICON_VALIDATOR],
+                            help_text="نام آیکون Bootstrap Icons، مثل bi-truck (فهرست: icons.getbootstrap.com)")
+    title_fa, title_en, title_ar = trio("عنوان", max_length=100)
+    items_fa, items_en, items_ar = trio("موارد", field=models.TextField, help_text="هر خط یک سطر")
+    url = models.CharField("آدرس لینک", max_length=300, blank=True)
+    order = models.PositiveSmallIntegerField("ترتیب", default=0)
+    is_active = models.BooleanField("فعال", default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "موضوع راهنما"
+        verbose_name_plural = "موضوعات راهنما"
+
+    title = i18n("title")
+    items = i18n("items")
+
+    def __str__(self):
+        return self.title or f"موضوع #{self.pk}"
+
+    @property
+    def item_lines(self):
+        return [line.strip() for line in self.items.splitlines() if line.strip()]
+
+    @property
+    def resolved_url(self):
+        return resolve_link(self.url)
+
+
+class SupportResource(models.Model):
+    page = models.ForeignKey(SupportPage, verbose_name="صفحه", on_delete=models.CASCADE, related_name="resources")
+    icon = models.CharField("آیکون", max_length=40, default="bi-book", validators=[ICON_VALIDATOR],
+                            help_text="نام آیکون Bootstrap Icons، مثل bi-truck (فهرست: icons.getbootstrap.com)")
+    title_fa, title_en, title_ar = trio("عنوان", max_length=100)
+    text_fa, text_en, text_ar = trio("توضیح", max_length=200)
+    url = models.CharField("آدرس لینک", max_length=300, blank=True)
+    order = models.PositiveSmallIntegerField("ترتیب", default=0)
+    is_active = models.BooleanField("فعال", default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "منبع راهنما"
+        verbose_name_plural = "منابع راهنما"
+
+    title = i18n("title")
+    text = i18n("text")
+
+    def __str__(self):
+        return self.title or f"منبع #{self.pk}"
+
+    @property
+    def resolved_url(self):
+        return resolve_link(self.url)
+
+
+class SupportFaq(models.Model):
+    page = models.ForeignKey(SupportPage, verbose_name="صفحه", on_delete=models.CASCADE, related_name="faqs")
+    question_fa, question_en, question_ar = trio("سؤال", max_length=200)
+    answer_fa, answer_en, answer_ar = trio("پاسخ", field=models.TextField)
+    order = models.PositiveSmallIntegerField("ترتیب", default=0)
+    is_active = models.BooleanField("فعال", default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "سؤال متداول"
+        verbose_name_plural = "سؤالات متداول"
+
+    question = i18n("question")
+    answer = i18n("answer")
+
+    def __str__(self):
+        return self.question or f"سؤال #{self.pk}"
+
+
+# ---------------------------------------------------------------------------
+# Return policy page (templates/return-policy.html): every part of the page is edited in the panel
+# ---------------------------------------------------------------------------
+
+class ReturnPage(models.Model):
+    """Single row (pk=1). An empty text keeps the template's own translated text."""
+    title_fa, title_en, title_ar = trio("عنوان اصلی", max_length=200)
+    description_fa, description_en, description_ar = trio("توضیح کوتاه زیر عنوان", field=models.TextField)
+    return_days = models.PositiveSmallIntegerField(
+        "مهلت مرجوعی (روز)", null=True, blank=True, help_text="خالی = کادر مهلت مرجوعی نمایش داده نمی‌شود.")
+
+    show_cards = models.BooleanField("نمایش کارت‌های خلاصه", default=True)
+    show_requirements = models.BooleanField("نمایش شرایط مرجوعی", default=True)
+    show_exceptions = models.BooleanField("نمایش کالاهای غیرقابل مرجوع", default=True)
+    show_steps = models.BooleanField("نمایش مراحل مرجوعی", default=True)
+    show_faqs = models.BooleanField("نمایش سؤالات متداول", default=True)
+    show_cta = models.BooleanField("نمایش کادر پایان صفحه", default=True)
+
+    cta_text_fa, cta_text_en, cta_text_ar = trio("متن دکمهٔ اصلی", max_length=40)
+    cta_url = models.CharField("آدرس دکمهٔ اصلی", max_length=300, blank=True,
+                               help_text="خالی = صفحهٔ پشتیبانی.")
+
+    seo_title_fa, seo_title_en, seo_title_ar = trio("عنوان سئو", max_length=70)
+    meta_description_fa, meta_description_en, meta_description_ar = trio("توضیح متا (سئو)", field=models.TextField)
+    og_image = models.ImageField("تصویر اشتراک‌گذاری (OG)", upload_to="returns/og/", null=True, blank=True,
+                                 help_text="خالی = تصویر پیش‌فرض اشتراک‌گذاری سایت.")
+    noindex = models.BooleanField("عدم نمایش در موتورهای جستجو (noindex)", default=False)
+    updated_at = models.DateTimeField("آخرین ویرایش", auto_now=True)
+
+    class Meta:
+        verbose_name = "صفحهٔ مرجوعی"
+        verbose_name_plural = "صفحهٔ مرجوعی"
+
+    title = i18n("title")
+    description = i18n("description")
+    cta_text = i18n("cta_text")
+    seo_title = i18n("seo_title")
+    meta_description = i18n("meta_description")
+
+    def __str__(self):
+        return "صفحهٔ مرجوعی"
+
+    @property
+    def cta_link(self):
+        return resolve_link(self.cta_url) or reverse("support")
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+
+class ReturnCard(models.Model):
+    page = models.ForeignKey(ReturnPage, verbose_name="صفحه", on_delete=models.CASCADE, related_name="cards")
+    icon = models.CharField("آیکون", max_length=40, default="bi-shield-check", validators=[ICON_VALIDATOR],
+                            help_text="نام آیکون Bootstrap Icons، مثل bi-truck (فهرست: icons.getbootstrap.com)")
+    title_fa, title_en, title_ar = trio("عنوان", max_length=100)
+    text_fa, text_en, text_ar = trio("توضیح", max_length=200)
+    url = models.CharField("آدرس لینک", max_length=300, blank=True)
+    order = models.PositiveSmallIntegerField("ترتیب", default=0)
+    is_active = models.BooleanField("فعال", default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "کارت خلاصه"
+        verbose_name_plural = "کارت‌های خلاصه"
+
+    title = i18n("title")
+    text = i18n("text")
+
+    def __str__(self):
+        return self.title or f"#{self.pk}"
+
+    @property
+    def resolved_url(self):
+        return resolve_link(self.url)
+
+
+class ReturnRequirement(models.Model):
+    page = models.ForeignKey(ReturnPage, verbose_name="صفحه", on_delete=models.CASCADE, related_name="requirements")
+    title_fa, title_en, title_ar = trio("عنوان", max_length=100)
+    text_fa, text_en, text_ar = trio("توضیح", max_length=200)
+    order = models.PositiveSmallIntegerField("ترتیب", default=0)
+    is_active = models.BooleanField("فعال", default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "شرط مرجوعی"
+        verbose_name_plural = "شرایط مرجوعی"
+
+    title = i18n("title")
+    text = i18n("text")
+
+    def __str__(self):
+        return self.title or f"#{self.pk}"
+
+
+class ReturnException(models.Model):
+    page = models.ForeignKey(ReturnPage, verbose_name="صفحه", on_delete=models.CASCADE, related_name="exceptions")
+    icon = models.CharField("آیکون", max_length=40, default="bi-bag", validators=[ICON_VALIDATOR],
+                            help_text="نام آیکون Bootstrap Icons، مثل bi-truck (فهرست: icons.getbootstrap.com)")
+    title_fa, title_en, title_ar = trio("عنوان", max_length=100)
+    order = models.PositiveSmallIntegerField("ترتیب", default=0)
+    is_active = models.BooleanField("فعال", default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "کالای غیرقابل مرجوع"
+        verbose_name_plural = "کالاهای غیرقابل مرجوع"
+
+    title = i18n("title")
+
+    def __str__(self):
+        return self.title or f"#{self.pk}"
+
+
+class ReturnStep(models.Model):
+    page = models.ForeignKey(ReturnPage, verbose_name="صفحه", on_delete=models.CASCADE, related_name="steps")
+    title_fa, title_en, title_ar = trio("عنوان", max_length=100)
+    text_fa, text_en, text_ar = trio("توضیح", max_length=200)
+    order = models.PositiveSmallIntegerField("ترتیب", default=0)
+    is_active = models.BooleanField("فعال", default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "مرحلهٔ مرجوعی"
+        verbose_name_plural = "مراحل مرجوعی"
+
+    title = i18n("title")
+    text = i18n("text")
+
+    def __str__(self):
+        return self.title or f"#{self.pk}"
+
+
+class ReturnFaq(models.Model):
+    page = models.ForeignKey(ReturnPage, verbose_name="صفحه", on_delete=models.CASCADE, related_name="faqs")
+    question_fa, question_en, question_ar = trio("سؤال", max_length=200)
+    answer_fa, answer_en, answer_ar = trio("پاسخ", field=models.TextField)
+    order = models.PositiveSmallIntegerField("ترتیب", default=0)
+    is_active = models.BooleanField("فعال", default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "سؤال مرجوعی"
+        verbose_name_plural = "سؤالات مرجوعی"
+
+    question = i18n("question")
+    answer = i18n("answer")
+
+    def __str__(self):
+        return self.question or f"#{self.pk}"
+
+
+# ---------------------------------------------------------------------------
+# Terms of service page (templates/tos.html): the sections are written in the panel
+# ---------------------------------------------------------------------------
+
+class TermsPage(models.Model):
+    """Single row (pk=1). An empty title / description keeps the template's own translated text."""
+    title_fa, title_en, title_ar = trio("عنوان اصلی", max_length=200)
+    description_fa, description_en, description_ar = trio("توضیح کوتاه زیر عنوان", field=models.TextField)
+    last_updated = models.DateField("تاریخ آخرین به‌روزرسانی قوانین", null=True, blank=True,
+                                    help_text="خالی = تاریخ نمایش داده نمی‌شود.")
+    show_contact = models.BooleanField("نمایش کادر تماس با پشتیبانی", default=True)
+    seo_title_fa, seo_title_en, seo_title_ar = trio("عنوان سئو", max_length=70)
+    meta_description_fa, meta_description_en, meta_description_ar = trio("توضیح متا (سئو)", field=models.TextField)
+    og_image = models.ImageField("تصویر اشتراک‌گذاری (OG)", upload_to="terms/og/", null=True, blank=True,
+                                 help_text="خالی = تصویر پیش‌فرض اشتراک‌گذاری سایت.")
+    noindex = models.BooleanField("عدم نمایش در موتورهای جستجو (noindex)", default=False)
+    updated_at = models.DateTimeField("آخرین ویرایش", auto_now=True)
+
+    class Meta:
+        verbose_name = "صفحهٔ قوانین"
+        verbose_name_plural = "صفحهٔ قوانین"
+
+    title = i18n("title")
+    description = i18n("description")
+    seo_title = i18n("seo_title")
+    meta_description = i18n("meta_description")
+
+    def __str__(self):
+        return "صفحهٔ قوانین"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+
+class TermsSection(models.Model):
+    class ListStyle(models.TextChoices):
+        BULLETS = "bullets", "فهرست ساده"
+        PROHIBITED = "prohibited", "موارد ممنوع (کارت‌های ضربدردار)"
+        BOX = "box", "فهرست داخل کادر"
+
+    class NoteStyle(models.TextChoices):
+        INFO = "info", "اطلاعیه"
+        ALERT = "alert", "هشدار مهم"
+        NOTICE = "notice", "یادآوری"
+
+    page = models.ForeignKey(TermsPage, verbose_name="صفحه", on_delete=models.CASCADE, related_name="sections")
+    title_fa, title_en, title_ar = trio("عنوان بخش", max_length=200)
+    text_fa, text_en, text_ar = trio("متن", field=models.TextField, help_text="پاراگراف‌ها را با یک خط خالی از هم جدا کنید.")
+    items_fa, items_en, items_ar = trio("موارد", field=models.TextField, help_text="هر خط یک سطر")
+    list_style = models.CharField("شکل فهرست", max_length=12, choices=ListStyle.choices, default=ListStyle.BULLETS)
+    note_fa, note_en, note_ar = trio("متن کادر توجه", field=models.TextField)
+    note_style = models.CharField("نوع کادر توجه", max_length=10, choices=NoteStyle.choices, default=NoteStyle.INFO)
+    order = models.PositiveSmallIntegerField("ترتیب", default=0)
+    is_active = models.BooleanField("فعال", default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "بخش قوانین"
+        verbose_name_plural = "بخش‌های قوانین"
+
+    title = i18n("title")
+    text = i18n("text")
+    items = i18n("items")
+    note = i18n("note")
+
+    def __str__(self):
+        return self.title or f"#{self.pk}"
+
+    @property
+    def paragraphs(self):
+        return [p.strip() for p in self.text.replace("\r\n", "\n").split("\n\n") if p.strip()]
+
+    @property
+    def item_lines(self):
+        return [line.strip() for line in self.items.splitlines() if line.strip()]
+
+
+# ---------------------------------------------------------------------------
+# Privacy policy page (templates/privacy.html): every part of the page is edited in the panel
+# ---------------------------------------------------------------------------
+
+class PrivacyPage(models.Model):
+    """Single row (pk=1). An empty title / description keeps the template's own translated text."""
+    title_fa, title_en, title_ar = trio("عنوان اصلی", max_length=200)
+    description_fa, description_en, description_ar = trio("توضیح کوتاه زیر عنوان", field=models.TextField)
+    last_updated = models.DateField("تاریخ آخرین به‌روزرسانی سیاست", null=True, blank=True,
+                                    help_text="خالی = تاریخ نمایش داده نمی‌شود.")
+    show_badges = models.BooleanField("نمایش برچسب‌های بالای صفحه", default=True)
+    show_cards = models.BooleanField("نمایش کارت‌های داده‌ها", default=True)
+    show_measures = models.BooleanField("نمایش اقدامات امنیتی", default=True)
+    show_rights = models.BooleanField("نمایش حقوق کاربر", default=True)
+    show_notes = models.BooleanField("نمایش توضیحات تکمیلی", default=True)
+    show_contact = models.BooleanField("نمایش کادر تماس با پشتیبانی", default=True)
+    seo_title_fa, seo_title_en, seo_title_ar = trio("عنوان سئو", max_length=70)
+    meta_description_fa, meta_description_en, meta_description_ar = trio("توضیح متا (سئو)", field=models.TextField)
+    og_image = models.ImageField("تصویر اشتراک‌گذاری (OG)", upload_to="privacy/og/", null=True, blank=True,
+                                 help_text="خالی = تصویر پیش‌فرض اشتراک‌گذاری سایت.")
+    noindex = models.BooleanField("عدم نمایش در موتورهای جستجو (noindex)", default=False)
+    updated_at = models.DateTimeField("آخرین ویرایش", auto_now=True)
+
+    class Meta:
+        verbose_name = "صفحهٔ حریم خصوصی"
+        verbose_name_plural = "صفحهٔ حریم خصوصی"
+
+    title = i18n("title")
+    description = i18n("description")
+    seo_title = i18n("seo_title")
+    meta_description = i18n("meta_description")
+
+    def __str__(self):
+        return "صفحهٔ حریم خصوصی"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+
+class PrivacyBadge(models.Model):
+    page = models.ForeignKey(PrivacyPage, verbose_name="صفحه", on_delete=models.CASCADE, related_name="badges")
+    icon = models.CharField("آیکون", max_length=40, default="bi-shield-check", validators=[ICON_VALIDATOR],
+                            help_text="نام آیکون Bootstrap Icons، مثل bi-truck (فهرست: icons.getbootstrap.com)")
+    title_fa, title_en, title_ar = trio("عنوان", max_length=100)
+    order = models.PositiveSmallIntegerField("ترتیب", default=0)
+    is_active = models.BooleanField("فعال", default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "برچسب حریم خصوصی"
+        verbose_name_plural = "برچسب‌های حریم خصوصی"
+
+    title = i18n("title")
+
+    def __str__(self):
+        return self.title or f"#{self.pk}"
+
+
+class PrivacyCard(models.Model):
+    page = models.ForeignKey(PrivacyPage, verbose_name="صفحه", on_delete=models.CASCADE, related_name="cards")
+    icon = models.CharField("آیکون", max_length=40, default="bi-collection", validators=[ICON_VALIDATOR],
+                            help_text="نام آیکون Bootstrap Icons، مثل bi-truck (فهرست: icons.getbootstrap.com)")
+    title_fa, title_en, title_ar = trio("عنوان", max_length=100)
+    items_fa, items_en, items_ar = trio("موارد", field=models.TextField, help_text="هر خط یک سطر")
+    order = models.PositiveSmallIntegerField("ترتیب", default=0)
+    is_active = models.BooleanField("فعال", default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "کارت داده"
+        verbose_name_plural = "کارت‌های داده"
+
+    title = i18n("title")
+    items = i18n("items")
+
+    @property
+    def item_lines(self):
+        return [line.strip() for line in self.items.splitlines() if line.strip()]
+
+    def __str__(self):
+        return self.title or f"#{self.pk}"
+
+
+class PrivacyMeasure(models.Model):
+    page = models.ForeignKey(PrivacyPage, verbose_name="صفحه", on_delete=models.CASCADE, related_name="measures")
+    icon = models.CharField("آیکون", max_length=40, default="bi-shield-lock", validators=[ICON_VALIDATOR],
+                            help_text="نام آیکون Bootstrap Icons، مثل bi-truck (فهرست: icons.getbootstrap.com)")
+    title_fa, title_en, title_ar = trio("عنوان", max_length=100)
+    text_fa, text_en, text_ar = trio("توضیح", field=models.TextField)
+    order = models.PositiveSmallIntegerField("ترتیب", default=0)
+    is_active = models.BooleanField("فعال", default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "اقدام امنیتی"
+        verbose_name_plural = "اقدامات امنیتی"
+
+    title = i18n("title")
+    text = i18n("text")
+
+    def __str__(self):
+        return self.title or f"#{self.pk}"
+
+
+class PrivacyRight(models.Model):
+    page = models.ForeignKey(PrivacyPage, verbose_name="صفحه", on_delete=models.CASCADE, related_name="rights")
+    icon = models.CharField("آیکون", max_length=40, default="bi-eye", validators=[ICON_VALIDATOR],
+                            help_text="نام آیکون Bootstrap Icons، مثل bi-truck (فهرست: icons.getbootstrap.com)")
+    title_fa, title_en, title_ar = trio("عنوان", max_length=100)
+    text_fa, text_en, text_ar = trio("توضیح", field=models.TextField)
+    order = models.PositiveSmallIntegerField("ترتیب", default=0)
+    is_active = models.BooleanField("فعال", default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "حق کاربر"
+        verbose_name_plural = "حقوق کاربر"
+
+    title = i18n("title")
+    text = i18n("text")
+
+    def __str__(self):
+        return self.title or f"#{self.pk}"
+
+
+class PrivacyNote(models.Model):
+    page = models.ForeignKey(PrivacyPage, verbose_name="صفحه", on_delete=models.CASCADE, related_name="notes")
+    title_fa, title_en, title_ar = trio("عنوان", max_length=100)
+    text_fa, text_en, text_ar = trio("توضیح", field=models.TextField)
+    order = models.PositiveSmallIntegerField("ترتیب", default=0)
+    is_active = models.BooleanField("فعال", default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "توضیح تکمیلی"
+        verbose_name_plural = "توضیحات تکمیلی"
+
+    title = i18n("title")
+    text = i18n("text")
+
+    def __str__(self):
+        return self.title or f"#{self.pk}"
+
+
+# ---------------------------------------------------------------------------
+# FAQ page (templates/faq.html): the questions and the side card are written in the panel
+# ---------------------------------------------------------------------------
+
+class FaqPage(models.Model):
+    """Single row (pk=1). An empty text keeps the template's own translated text."""
+    title_fa, title_en, title_ar = trio("عنوان اصلی", max_length=200)
+    show_contact = models.BooleanField("نمایش کادر تماس کنار سؤالات", default=True)
+    card_title_fa, card_title_en, card_title_ar = trio("عنوان کادر تماس", max_length=120)
+    card_text_fa, card_text_en, card_text_ar = trio("متن کادر تماس", field=models.TextField)
+    button_text_fa, button_text_en, button_text_ar = trio("متن دکمهٔ کادر", max_length=40)
+    button_url = models.CharField("آدرس دکمهٔ کادر", max_length=300, blank=True, help_text="خالی = صفحهٔ پشتیبانی.")
+    seo_title_fa, seo_title_en, seo_title_ar = trio("عنوان سئو", max_length=70)
+    meta_description_fa, meta_description_en, meta_description_ar = trio("توضیح متا (سئو)", field=models.TextField)
+    og_image = models.ImageField("تصویر اشتراک‌گذاری (OG)", upload_to="faq/og/", null=True, blank=True,
+                                 help_text="خالی = تصویر پیش‌فرض اشتراک‌گذاری سایت.")
+    noindex = models.BooleanField("عدم نمایش در موتورهای جستجو (noindex)", default=False)
+    updated_at = models.DateTimeField("آخرین ویرایش", auto_now=True)
+
+    class Meta:
+        verbose_name = "صفحهٔ سؤالات متداول"
+        verbose_name_plural = "صفحهٔ سؤالات متداول"
+
+    title = i18n("title")
+    card_title = i18n("card_title")
+    card_text = i18n("card_text")
+    button_text = i18n("button_text")
+    seo_title = i18n("seo_title")
+    meta_description = i18n("meta_description")
+
+    def __str__(self):
+        return "صفحهٔ سؤالات متداول"
+
+    @property
+    def button_link(self):
+        return resolve_link(self.button_url) or reverse("support")
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+
+class FaqQuestion(models.Model):
+    page = models.ForeignKey(FaqPage, verbose_name="صفحه", on_delete=models.CASCADE, related_name="questions")
+    question_fa, question_en, question_ar = trio("سؤال", max_length=200)
+    answer_fa, answer_en, answer_ar = trio("پاسخ", field=models.TextField)
+    order = models.PositiveSmallIntegerField("ترتیب", default=0)
+    is_active = models.BooleanField("فعال", default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "پرسش و پاسخ"
+        verbose_name_plural = "پرسش‌ها و پاسخ‌ها"
+
+    question = i18n("question")
+    answer = i18n("answer")
+
+    def __str__(self):
+        return self.question or f"#{self.pk}"
+
+
+# ---------------------------------------------------------------------------
+# Contact page (templates/contact.html) and the messages sent from its form
+# ---------------------------------------------------------------------------
+
+def validate_map_url(value):
+    if not value.startswith("https://"):
+        raise ValidationError("آدرس نقشه باید با https:// شروع شود (فقط مقدار src از کد embed).")
+
+
+class ContactPage(models.Model):
+    """Single row (pk=1). Address, phone, e-mail and working hours come from the general site settings."""
+    title_fa, title_en, title_ar = trio("عنوان اصلی", max_length=200)
+    show_info = models.BooleanField("نمایش کادرهای اطلاعات تماس", default=True)
+    show_map = models.BooleanField("نمایش نقشه", default=True)
+    map_url = models.URLField(
+        "آدرس نقشه", max_length=1000, blank=True, validators=[validate_map_url],
+        help_text="در گوگل‌مپ: اشتراک‌گذاری › جاسازی نقشه، و فقط آدرس داخل src را اینجا بگذارید. خالی = نقشه نمایش داده نمی‌شود.")
+    show_form = models.BooleanField("نمایش فرم پیام", default=True)
+    form_title_fa, form_title_en, form_title_ar = trio("عنوان فرم", max_length=120)
+    seo_title_fa, seo_title_en, seo_title_ar = trio("عنوان سئو", max_length=70)
+    meta_description_fa, meta_description_en, meta_description_ar = trio("توضیح متا (سئو)", field=models.TextField)
+    og_image = models.ImageField("تصویر اشتراک‌گذاری (OG)", upload_to="contact/og/", null=True, blank=True,
+                                 help_text="خالی = تصویر پیش‌فرض اشتراک‌گذاری سایت.")
+    noindex = models.BooleanField("عدم نمایش در موتورهای جستجو (noindex)", default=False)
+    updated_at = models.DateTimeField("آخرین ویرایش", auto_now=True)
+
+    class Meta:
+        verbose_name = "صفحهٔ تماس با ما"
+        verbose_name_plural = "صفحهٔ تماس با ما"
+
+    title = i18n("title")
+    form_title = i18n("form_title")
+    seo_title = i18n("seo_title")
+    meta_description = i18n("meta_description")
+
+    def __str__(self):
+        return "صفحهٔ تماس با ما"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+
+class ContactMessage(models.Model):
+    class Status(models.TextChoices):
+        NEW = "new", "جدید"
+        READ = "read", "خوانده‌شده"
+        ANSWERED = "answered", "پاسخ داده‌شده"
+
+    name = models.CharField("نام", max_length=100)
+    email = models.EmailField("ایمیل")
+    subject = models.CharField("موضوع", max_length=150)
+    message = models.TextField("متن پیام", max_length=3000)
+    status = models.CharField("وضعیت", max_length=10, choices=Status.choices, default=Status.NEW, db_index=True)
+    language = models.CharField("زبان", max_length=5, blank=True)
+    sender_key = models.CharField(max_length=64, blank=True, editable=False, db_index=True)  # keyed hash of the IP
+    created_at = models.DateTimeField("زمان ارسال", auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        verbose_name = "پیام تماس"
+        verbose_name_plural = "پیام‌های تماس"
+
+    def __str__(self):
+        return f"{self.name}: {self.subject}"
 
 
 # ---------------------------------------------------------------------------

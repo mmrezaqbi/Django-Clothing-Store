@@ -5,7 +5,7 @@ from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
 
 from blog.models import Article
-from dashboard.models import AboutPage, SitePage
+from dashboard.models import AboutPage, ContactPage, FaqPage, PrivacyPage, ReturnPage, SitePage, SupportPage, TermsPage
 from shop.currency import LANGUAGE_CURRENCIES
 from shop.models import Product
 
@@ -32,6 +32,18 @@ class StaticViewSitemap(SiteSitemap):
         items = ['home', 'shop:list', 'article_list']
         if not AboutPage.load().noindex:
             items.append('about')
+        if not SupportPage.load().noindex:
+            items.append('support')
+        if not ReturnPage.load().noindex:
+            items.append('return_policy')
+        if not TermsPage.load().noindex:
+            items.append('terms')
+        if not PrivacyPage.load().noindex:
+            items.append('privacy')
+        if not FaqPage.load().noindex:
+            items.append('faq')
+        if not ContactPage.load().noindex:
+            items.append('contact')
         return items
 
     def location(self, item):

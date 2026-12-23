@@ -5,7 +5,7 @@
 {% block content %}
 {% for s in info %}
 <section class="panel"><h2>{{ s.title }}</h2><dl class="info">
-  {% for label, c in s.rows %}<div><dt>{{ label }}</dt><dd>{% if c.0 == "badge" %}<span class="badge" data-v="{{ c.2 }}">{{ c.1 }}</span>{% elif c.0 == "bool" %}{% if c.2 %}{{ "بله"|pt }}{% else %}{{ "خیر"|pt }}{% endif %}{% else %}{{ c.1 }}{% endif %}</dd></div>{% endfor %}
+  {% for label, c in s.rows %}<div><dt>{{ label }}</dt><dd style="white-space:pre-line">{% if c.0 == "badge" %}<span class="badge" data-v="{{ c.2 }}">{{ c.1 }}</span>{% elif c.0 == "bool" %}{% if c.2 %}{{ "بله"|pt }}{% else %}{{ "خیر"|pt }}{% endif %}{% else %}{{ c.1 }}{% endif %}</dd></div>{% endfor %}
 </dl></section>
 {% endfor %}
 {% for t in tables %}

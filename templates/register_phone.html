@@ -127,8 +127,7 @@
                     <div class="form-check mb-4">
                       <input class="form-check-input{% if form.terms.errors %} is-invalid{% endif %}" type="checkbox" id="termsCheck" name="{{ form.terms.html_name }}" required{% if form.terms.value %} checked{% endif %}>
                       <label class="form-check-label" for="termsCheck">
-                        {# TODO: point these links to the real Terms / Privacy pages when they exist #}
-                        {% blocktrans %}I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>{% endblocktrans %}
+                        {% url 'terms' as terms_url %}{% url 'privacy' as privacy_url %}{% blocktrans %}I agree to the <a href="{{ terms_url }}" target="_blank">Terms of Service</a> and <a href="{{ privacy_url }}" target="_blank">Privacy Policy</a>{% endblocktrans %}
                       </label>
                       {% for error in form.terms.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
                     </div>

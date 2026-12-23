@@ -412,8 +412,8 @@ msgstr "الاسم الكامل"
 msgid "Confirm Password"
 msgstr "تأكيد كلمة المرور"
 
-msgid "I agree to the <a href=\"#\">Terms of Service</a> and <a href=\"#\">Privacy Policy</a>"
-msgstr "أوافق على <a href=\"#\">شروط الخدمة</a> و<a href=\"#\">سياسة الخصوصية</a>"
+msgid "I agree to the <a href=\"%(terms_url)s\" target=\"_blank\">Terms of Service</a> and <a href=\"%(privacy_url)s\" target=\"_blank\">Privacy Policy</a>"
+msgstr "أوافق على <a href=\"%(terms_url)s\" target=\"_blank\">شروط الخدمة</a> و<a href=\"%(privacy_url)s\" target=\"_blank\">سياسة الخصوصية</a>"
 
 msgid "Create Account"
 msgstr "إنشاء الحساب"
@@ -1435,3 +1435,165 @@ msgstr "العلامة التجارية"
 
 msgid "Brands"
 msgstr "العلامات التجارية"
+
+msgid "Help and Support Center"
+msgstr "مركز المساعدة والدعم"
+
+msgid "Find answers and contact our support team"
+msgstr "اعثر على الإجابات أو تواصل مع فريق الدعم"
+
+msgid "Live Chat"
+msgstr "المحادثة المباشرة"
+
+msgid "Chat with our support team"
+msgstr "تحدث مع فريق الدعم"
+
+msgid "Start Chat"
+msgstr "ابدأ المحادثة"
+
+msgid "Call Us"
+msgstr "اتصل بنا هاتفياً"
+
+msgid "Talk to us by phone"
+msgstr "تحدث معنا عبر الهاتف"
+
+msgid "Email Support"
+msgstr "الدعم عبر البريد"
+
+msgid "Send Email"
+msgstr "أرسل بريداً"
+
+msgid "Popular Help Topics"
+msgstr "مواضيع المساعدة الشائعة"
+
+msgid "Self-Help Resources"
+msgstr "مصادر المساعدة الذاتية"
+
+msgid "Find answers quickly on your own"
+msgstr "اعثر على الإجابة بنفسك بسرعة"
+
+msgid "Common Questions"
+msgstr "الأسئلة الشائعة"
+
+msgid "Return Policy"
+msgstr "سياسة الإرجاع"
+
+msgid "Everything you need to know about returning or exchanging an item"
+msgstr "كل ما تحتاج معرفته عن إرجاع أو استبدال منتج"
+
+msgid "Day Returns"
+msgstr "يوماً للإرجاع"
+
+msgid "Learn More"
+msgstr "اعرف المزيد"
+
+msgid "Return Requirements"
+msgstr "شروط الإرجاع"
+
+msgid "To be eligible for a return, your item must be:"
+msgstr "لكي يكون المنتج قابلاً للإرجاع يجب أن:"
+
+msgid "Return Exceptions"
+msgstr "استثناءات الإرجاع"
+
+msgid "How to Return"
+msgstr "كيفية الإرجاع"
+
+msgid "Find answers to frequently asked questions about our return policy"
+msgstr "إجابات الأسئلة المتكررة حول سياسة الإرجاع"
+
+msgid "Need more help?"
+msgstr "هل تحتاج إلى مزيد من المساعدة؟"
+
+msgid "Ready to Start Your Return?"
+msgstr "هل تريد إرجاع منتج؟"
+
+msgid "Contact our support team to start a return"
+msgstr "تواصل مع فريق الدعم لبدء الإرجاع"
+
+msgid "Contact Support"
+msgstr "تواصل مع الدعم"
+
+msgid "Terms of Service"
+msgstr "شروط الخدمة"
+
+msgid "Please read these terms carefully before using our services"
+msgstr "يرجى قراءة هذه الشروط بعناية قبل استخدام خدماتنا"
+
+msgid "Last Updated:"
+msgstr "آخر تحديث:"
+
+msgid "Questions About Terms?"
+msgstr "هل لديك أسئلة حول الشروط؟"
+
+msgid "If you have any questions about these Terms, please contact us."
+msgstr "إذا كانت لديك أي أسئلة حول هذه الشروط فتواصل معنا."
+
+msgid "Privacy Policy"
+msgstr "سياسة الخصوصية"
+
+msgid "How we handle your information when you use our shop"
+msgstr "كيف نتعامل مع معلوماتك عند استخدام متجرنا"
+
+msgid "Data Security Measures"
+msgstr "إجراءات أمان البيانات"
+
+msgid "Your Privacy Rights"
+msgstr "حقوق الخصوصية الخاصة بك"
+
+msgid "Privacy Questions?"
+msgstr "هل لديك أسئلة حول الخصوصية؟"
+
+msgid "If you have any questions about this Privacy Policy, please contact us."
+msgstr "إذا كانت لديك أي أسئلة حول هذه السياسة فتواصل معنا."
+
+msgid "FAQ"
+msgstr "الأسئلة الشائعة"
+
+msgid "Frequently Asked Questions"
+msgstr "الأسئلة المتكررة"
+
+msgid "Can't find an answer to your question?"
+msgstr "لم تجد إجابة لسؤالك؟"
+
+msgid "Our support team will help you."
+msgstr "سيساعدك فريق الدعم."
+
+msgid "No questions have been added yet."
+msgstr "لم تتم إضافة أسئلة بعد."
+
+msgid "Our Address"
+msgstr "عنواننا"
+
+msgid "Contact Details"
+msgstr "بيانات الاتصال"
+
+msgid "Working Hours"
+msgstr "ساعات العمل"
+
+msgid "Get in Touch"
+msgstr "راسلنا"
+
+msgid "Your Name"
+msgstr "اسمك"
+
+msgid "Email Address"
+msgstr "البريد الإلكتروني"
+
+msgid "Subject"
+msgstr "الموضوع"
+
+msgid "Write your message..."
+msgstr "اكتب رسالتك..."
+
+msgid "Send Message"
+msgstr "إرسال الرسالة"
+
+msgid "Your message has been sent. Thank you!"
+msgstr "تم إرسال رسالتك. شكراً لك!"
+
+msgid "You have sent several messages. Please try again later."
+msgstr "لقد أرسلت عدة رسائل. يرجى المحاولة لاحقاً."
+
+msgid "Map"
+msgstr "الخريطة"

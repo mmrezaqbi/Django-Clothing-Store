@@ -1,17 +1,25 @@
+from datetime import timedelta
+
 from django.core.paginator import Paginator
 from django.http import Http404, JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.utils.crypto import salted_hmac
+from django.utils.translation import get_language, gettext as _
 from django.views.decorators.http import require_GET
 
-from dashboard.models import AboutPage, SitePage
+from dashboard.models import AboutPage, ContactMessage, ContactPage, FaqPage, PrivacyPage, ReturnPage, SitePage, SupportPage, TermsPage
+from accounts.throttle import client_ip
 from shop.currency import get_currency
 
+from .forms import ContactForm
 from .homepage import build_home, catalog_cards
 from .models import Article, ArticleCategory
 from .search import KINDS, MIN_CHARS, SORTS, _page_links, normalize_query, results_context, suggest
 
 ARTICLES_PER_PAGE = 9
 RELATED_ARTICLES = 3
+CONTACT_PER_HOUR = 5       # messages one visitor (IP address) may send
 
 
 def homePage(request):
@@ -27,6 +35,98 @@ def about_page(request):
         "stats": list(about.stats.filter(is_active=True)) if about.show_stats else [],
         "testimonials": list(about.testimonials.filter(is_active=True)) if about.show_testimonials else [],
     })
+
+
+def support_page(request):
+    """templates/support.html: everything on the page comes from the panel (SupportPage)."""
+    support = SupportPage.load()
+
+    def rows(manager, visible, required):
+        # a row added in the panel but left without its main text is not shown
+        return [row for row in manager.filter(is_active=True) if getattr(row, required)] if visible else []
+
+    return render(request, "support.html", {
+        "support": support,
+        "topics": rows(support.topics, support.show_topics, "title"),
+        "resources": rows(support.resources, support.show_resources, "title"),
+        "faqs": rows(support.faqs, support.show_faqs, "question"),
+    })
+
+
+def return_policy_page(request):
+    """templates/return-policy.html: everything on the page comes from the panel (ReturnPage)."""
+    returns = ReturnPage.load()
+
+    def rows(manager, visible, required="title"):
+        return [row for row in manager.filter(is_active=True) if getattr(row, required)] if visible else []
+
+    return render(request, "return-policy.html", {
+        "returns": returns,
+        "cards": rows(returns.cards, returns.show_cards),
+        "requirements": rows(returns.requirements, returns.show_requirements),
+        "exceptions": rows(returns.exceptions, returns.show_exceptions),
+        "steps": rows(returns.steps, returns.show_steps),
+        "faqs": rows(returns.faqs, returns.show_faqs, "question"),
+    })
+
+
+def terms_page(request):
+    """templates/tos.html: the sections come from the panel (TermsPage)."""
+    terms = TermsPage.load()
+    return render(request, "tos.html", {
+        "terms": terms,
+        "sections": [s for s in terms.sections.filter(is_active=True) if s.title],
+    })
+
+
+def privacy_page(request):
+    """templates/privacy.html: everything on the page comes from the panel (PrivacyPage)."""
+    privacy = PrivacyPage.load()
+
+    def rows(manager, visible):
+        return [row for row in manager.filter(is_active=True) if row.title] if visible else []
+
+    return render(request, "privacy.html", {
+        "privacy": privacy,
+        "badges": rows(privacy.badges, privacy.show_badges),
+        "cards": rows(privacy.cards, privacy.show_cards),
+        "measures": rows(privacy.measures, privacy.show_measures),
+        "rights": rows(privacy.rights, privacy.show_rights),
+        "notes": rows(privacy.notes, privacy.show_notes),
+    })
+
+
+def faq_page(request):
+    """templates/faq.html: questions and side card come from the panel (FaqPage)."""
+    faq = FaqPage.load()
+    return render(request, "faq.html", {
+        "faq": faq,
+        "questions": [q for q in faq.questions.filter(is_active=True) if q.question],
+    })
+
+
+def contact_page(request):
+    """templates/contact.html. Messages of the form are read in the panel (محتوا › پیام‌های تماس)."""
+    contact = ContactPage.load()
+    form = ContactForm()
+    if request.method == "POST" and contact.show_form:
+        form = ContactForm(request.POST)
+        ip = client_ip(request)
+        key = salted_hmac("contact-form", ip, algorithm="sha256").hexdigest() if ip else ""
+        recent = ContactMessage.objects.filter(created_at__gte=timezone.now() - timedelta(hours=1))
+        if form.is_valid():
+            if form.cleaned_data["website"]:
+                return redirect("contact")          # a bot: nothing is stored, and it is not told so
+            if key and recent.filter(sender_key=key).count() >= CONTACT_PER_HOUR:
+                form.add_error(None, _("You have sent several messages. Please try again later."))
+            else:
+                message = form.save(commit=False)
+                message.sender_key, message.language = key, (get_language() or "")[:5]
+                message.save()
+                request.session["contact_sent"] = True
+                return redirect("contact")
+    sent = request.method == "GET" and request.session.pop("contact_sent", False)
+    return render(request, "contact.html", {"contact": contact, "form": form, "sent": sent})
 
 
 def site_page(request, slug):

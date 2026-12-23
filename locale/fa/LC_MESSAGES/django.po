@@ -412,8 +412,8 @@ msgstr "نام و نام خانوادگی"
 msgid "Confirm Password"
 msgstr "تکرار رمز عبور"
 
-msgid "I agree to the <a href=\"#\">Terms of Service</a> and <a href=\"#\">Privacy Policy</a>"
-msgstr "من <a href=\"#\">شرایط استفاده از خدمات</a> و <a href=\"#\">سیاست حریم خصوصی</a> را می‌پذیرم"
+msgid "I agree to the <a href=\"%(terms_url)s\" target=\"_blank\">Terms of Service</a> and <a href=\"%(privacy_url)s\" target=\"_blank\">Privacy Policy</a>"
+msgstr "من <a href=\"%(terms_url)s\" target=\"_blank\">شرایط استفاده از خدمات</a> و <a href=\"%(privacy_url)s\" target=\"_blank\">سیاست حریم خصوصی</a> را می‌پذیرم"
 
 msgid "Create Account"
 msgstr "ایجاد حساب"
@@ -1427,3 +1427,165 @@ msgstr "برند"
 
 msgid "Brands"
 msgstr "برندها"
+
+msgid "Help and Support Center"
+msgstr "مرکز راهنما و پشتیبانی"
+
+msgid "Find answers and contact our support team"
+msgstr "پاسخ پرسش‌هایتان را پیدا کنید یا با پشتیبانی تماس بگیرید"
+
+msgid "Live Chat"
+msgstr "گفت‌وگوی آنلاین"
+
+msgid "Chat with our support team"
+msgstr "با تیم پشتیبانی گفت‌وگو کنید"
+
+msgid "Start Chat"
+msgstr "شروع گفت‌وگو"
+
+msgid "Call Us"
+msgstr "تماس تلفنی"
+
+msgid "Talk to us by phone"
+msgstr "تلفنی با ما صحبت کنید"
+
+msgid "Email Support"
+msgstr "پشتیبانی ایمیلی"
+
+msgid "Send Email"
+msgstr "ارسال ایمیل"
+
+msgid "Popular Help Topics"
+msgstr "موضوعات پرکاربرد"
+
+msgid "Self-Help Resources"
+msgstr "منابع راهنما"
+
+msgid "Find answers quickly on your own"
+msgstr "خودتان سریع به پاسخ برسید"
+
+msgid "Common Questions"
+msgstr "سؤالات متداول"
+
+msgid "Return Policy"
+msgstr "قوانین مرجوعی"
+
+msgid "Everything you need to know about returning or exchanging an item"
+msgstr "هر آنچه برای مرجوع یا تعویض کالا لازم است بدانید"
+
+msgid "Day Returns"
+msgstr "روز مهلت مرجوعی"
+
+msgid "Learn More"
+msgstr "بیشتر بدانید"
+
+msgid "Return Requirements"
+msgstr "شرایط مرجوعی"
+
+msgid "To be eligible for a return, your item must be:"
+msgstr "برای مرجوع کردن، کالا باید این شرایط را داشته باشد:"
+
+msgid "Return Exceptions"
+msgstr "موارد غیرقابل مرجوع"
+
+msgid "How to Return"
+msgstr "چطور کالا را مرجوع کنم"
+
+msgid "Find answers to frequently asked questions about our return policy"
+msgstr "پاسخ پرسش‌های پرتکرار دربارهٔ مرجوعی"
+
+msgid "Need more help?"
+msgstr "به کمک بیشتری نیاز دارید؟"
+
+msgid "Ready to Start Your Return?"
+msgstr "می‌خواهید کالایی را مرجوع کنید؟"
+
+msgid "Contact our support team to start a return"
+msgstr "برای شروع مرجوعی با پشتیبانی تماس بگیرید"
+
+msgid "Contact Support"
+msgstr "تماس با پشتیبانی"
+
+msgid "Terms of Service"
+msgstr "شرایط استفاده از خدمات"
+
+msgid "Please read these terms carefully before using our services"
+msgstr "پیش از استفاده از خدمات ما، این قوانین را با دقت بخوانید"
+
+msgid "Last Updated:"
+msgstr "آخرین به‌روزرسانی:"
+
+msgid "Questions About Terms?"
+msgstr "دربارهٔ قوانین پرسشی دارید؟"
+
+msgid "If you have any questions about these Terms, please contact us."
+msgstr "اگر دربارهٔ این قوانین پرسشی دارید با ما تماس بگیرید."
+
+msgid "Privacy Policy"
+msgstr "سیاست حریم خصوصی"
+
+msgid "How we handle your information when you use our shop"
+msgstr "اطلاعات شما هنگام استفاده از فروشگاه چگونه استفاده می‌شود"
+
+msgid "Data Security Measures"
+msgstr "اقدامات امنیتی"
+
+msgid "Your Privacy Rights"
+msgstr "حقوق شما"
+
+msgid "Privacy Questions?"
+msgstr "دربارهٔ حریم خصوصی پرسشی دارید؟"
+
+msgid "If you have any questions about this Privacy Policy, please contact us."
+msgstr "اگر دربارهٔ این سیاست پرسشی دارید با ما تماس بگیرید."
+
+msgid "FAQ"
+msgstr "سؤالات متداول"
+
+msgid "Frequently Asked Questions"
+msgstr "پرسش‌های متداول"
+
+msgid "Can't find an answer to your question?"
+msgstr "پاسخ پرسش خود را پیدا نکردید؟"
+
+msgid "Our support team will help you."
+msgstr "تیم پشتیبانی به شما کمک می‌کند."
+
+msgid "No questions have been added yet."
+msgstr "هنوز پرسشی ثبت نشده است."
+
+msgid "Our Address"
+msgstr "نشانی ما"
+
+msgid "Contact Details"
+msgstr "راه‌های تماس"
+
+msgid "Working Hours"
+msgstr "ساعات کاری"
+
+msgid "Get in Touch"
+msgstr "برای ما پیام بگذارید"
+
+msgid "Your Name"
+msgstr "نام شما"
+
+msgid "Email Address"
+msgstr "نشانی ایمیل"
+
+msgid "Subject"
+msgstr "موضوع"
+
+msgid "Write your message..."
+msgstr "پیام خود را بنویسید..."
+
+msgid "Send Message"
+msgstr "ارسال پیام"
+
+msgid "Your message has been sent. Thank you!"
+msgstr "پیام شما ارسال شد. سپاسگزاریم!"
+
+msgid "You have sent several messages. Please try again later."
+msgstr "چند پیام پشت سر هم فرستاده‌اید؛ کمی بعد دوباره امتحان کنید."
+
+msgid "Map"
+msgstr "نقشه"

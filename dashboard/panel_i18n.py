@@ -693,3 +693,139 @@ def t(text, lang=None):
         return text
     entry = TEXTS.get(text)
     return entry[0 if lang == "en" else 1] if entry else text
+
+# --- support page
+TEXTS.update({
+    'آدرس گفت\u200cوگوی آنلاین': ('Live chat link', 'رابط المحادثة المباشرة'),
+    'ایمیل پشتیبانی': ('Support email', 'بريد الدعم'),
+    'تلفن پشتیبانی': ('Support phone', 'هاتف الدعم'),
+    'خالی = ایمیل ثبت\u200cشده در تنظیمات کلی سایت.': ('Empty = the email in the general site settings.', 'فارغ = البريد المسجل في إعدادات الموقع العامة.'),
+    'خالی = تلفن ثبت\u200cشده در تنظیمات کلی سایت.': ('Empty = the phone in the general site settings.', 'فارغ = الهاتف المسجل في إعدادات الموقع العامة.'),
+    'راه\u200cهای تماس': ('Contact options', 'طرق التواصل'),
+    'سؤال': ('Question', 'السؤال'),
+    'سؤال متداول': ('FAQ', 'سؤال شائع'),
+    'سؤالات متداول': ('FAQs', 'الأسئلة الشائعة'),
+    'صفحهٔ پشتیبانی': ('Support page', 'صفحة الدعم'),
+    'متن بالای صفحه': ('Text at the top of the page', 'نص أعلى الصفحة'),
+    'مثلاً لینک واتساپ یا تلگرام پشتیبانی. خالی = کارت گفت\u200cوگو نمایش داده نمی\u200cشود.': ('For example your WhatsApp or Telegram support link. Empty = the chat card is hidden.', 'مثلاً رابط دعم واتساب أو تيليجرام. فارغ = تُخفى بطاقة المحادثة.'),
+    'مرکز پشتیبانی': ('Support centre', 'مركز الدعم'),
+    'منابع راهنما': ('Help resources', 'مصادر المساعدة'),
+    'منبع راهنما': ('Help resource', 'مصدر مساعدة'),
+    'موارد': ('Items', 'العناصر'),
+    'موضوع راهنما': ('Help topic', 'موضوع مساعدة'),
+    'موضوعات راهنما': ('Help topics', 'مواضيع المساعدة'),
+    'نام آیکون Bootstrap Icons، مثل bi-truck (فهرست: icons.getbootstrap.com)': ('Bootstrap Icons name, e.g. bi-truck (list: icons.getbootstrap.com)', 'اسم أيقونة Bootstrap Icons مثل bi-truck (القائمة: icons.getbootstrap.com)'),
+    'نمایش سؤالات متداول': ('Show FAQs', 'عرض الأسئلة الشائعة'),
+    'نمایش منابع راهنما': ('Show help resources', 'عرض مصادر المساعدة'),
+    'نمایش موضوعات راهنما': ('Show help topics', 'عرض مواضيع المساعدة'),
+    'نمایش کارت ایمیل': ('Show the email card', 'عرض بطاقة البريد'),
+    'نمایش کارت تلفن': ('Show the phone card', 'عرض بطاقة الهاتف'),
+    'نمایش کارت\u200cهای تماس سریع': ('Show the quick contact cards', 'عرض بطاقات التواصل السريع'),
+    'پاسخ': ('Answer', 'الإجابة'),
+})
+
+# --- return policy page
+TEXTS.update({
+    'صفحهٔ مرجوعی': ('Return policy page', 'صفحة الإرجاع'),
+    'مهلت مرجوعی (روز)': ('Return window (days)', 'مهلة الإرجاع (بالأيام)'),
+    'خالی = کادر مهلت مرجوعی نمایش داده نمی\u200cشود.': ('Empty = the return window box is hidden.', 'فارغ = يُخفى مربع مهلة الإرجاع.'),
+    'نمایش کارت\u200cهای خلاصه': ('Show the summary cards', 'عرض بطاقات الملخص'),
+    'نمایش شرایط مرجوعی': ('Show return requirements', 'عرض شروط الإرجاع'),
+    'نمایش کالاهای غیرقابل مرجوع': ('Show non-returnable items', 'عرض المنتجات غير القابلة للإرجاع'),
+    'نمایش مراحل مرجوعی': ('Show return steps', 'عرض خطوات الإرجاع'),
+    'نمایش کادر پایان صفحه': ('Show the closing box', 'عرض مربع نهاية الصفحة'),
+    'متن دکمهٔ اصلی': ('Main button text', 'نص الزر الرئيسي'),
+    'آدرس دکمهٔ اصلی': ('Main button link', 'رابط الزر الرئيسي'),
+    'خالی = صفحهٔ پشتیبانی.': ('Empty = the support page.', 'فارغ = صفحة الدعم.'),
+    'دکمهٔ پایان صفحه': ('Closing button', 'زر نهاية الصفحة'),
+    'کارت خلاصه': ('Summary card', 'بطاقة ملخص'),
+    'کارت\u200cهای خلاصه': ('Summary cards', 'بطاقات الملخص'),
+    'شرط مرجوعی': ('Return requirement', 'شرط الإرجاع'),
+    'شرایط مرجوعی': ('Return requirements', 'شروط الإرجاع'),
+    'کالای غیرقابل مرجوع': ('Non-returnable item', 'منتج غير قابل للإرجاع'),
+    'کالاهای غیرقابل مرجوع': ('Non-returnable items', 'منتجات غير قابلة للإرجاع'),
+    'مرحلهٔ مرجوعی': ('Return step', 'خطوة إرجاع'),
+    'مراحل مرجوعی': ('Return steps', 'خطوات الإرجاع'),
+    'سؤال مرجوعی': ('Return question', 'سؤال عن الإرجاع'),
+    'سؤالات مرجوعی': ('Return questions', 'أسئلة الإرجاع'),
+    'مرجوعی و تعویض': ('Returns and exchanges', 'الإرجاع والاستبدال'),
+})
+
+# --- terms page
+TEXTS.update({
+    'صفحهٔ قوانین': ('Terms page', 'صفحة الشروط'),
+    'تاریخ آخرین به\u200cروزرسانی قوانین': ('Terms last updated on', 'تاريخ آخر تحديث للشروط'),
+    'خالی = تاریخ نمایش داده نمی\u200cشود.': ('Empty = no date is shown.', 'فارغ = لا يُعرض تاريخ.'),
+    'نمایش کادر تماس با پشتیبانی': ('Show the support contact box', 'عرض مربع التواصل مع الدعم'),
+    'عنوان بخش': ('Section title', 'عنوان القسم'),
+    'متن کادر توجه': ('Note box text', 'نص مربع التنبيه'),
+    'نوع کادر توجه': ('Note box type', 'نوع مربع التنبيه'),
+    'شکل فهرست': ('List style', 'شكل القائمة'),
+    'فهرست ساده': ('Simple list', 'قائمة بسيطة'),
+    'موارد ممنوع (کارت\u200cهای ضربدردار)': ('Prohibited items (crossed cards)', 'المحظورات (بطاقات بعلامة ×)'),
+    'فهرست داخل کادر': ('Boxed list', 'قائمة داخل مربع'),
+    'اطلاعیه': ('Information', 'معلومة'),
+    'هشدار مهم': ('Important warning', 'تحذير مهم'),
+    'یادآوری': ('Reminder', 'تذكير'),
+    'بخش قوانین': ('Terms section', 'قسم الشروط'),
+    'بخش\u200cهای قوانین': ('Terms sections', 'أقسام الشروط'),
+    'قوانین و مقررات': ('Terms and conditions', 'الشروط والأحكام'),
+})
+
+# --- privacy page
+TEXTS.update({
+    'صفحهٔ حریم خصوصی': ('Privacy page', 'صفحة الخصوصية'),
+    'حریم خصوصی': ('Privacy', 'الخصوصية'),
+    'تاریخ آخرین به\u200cروزرسانی سیاست': ('Policy last updated on', 'تاريخ آخر تحديث للسياسة'),
+    'نمایش برچسب\u200cهای بالای صفحه': ('Show the badges at the top', 'عرض الشارات أعلى الصفحة'),
+    'نمایش کارت\u200cهای داده\u200cها': ('Show the data cards', 'عرض بطاقات البيانات'),
+    'نمایش اقدامات امنیتی': ('Show security measures', 'عرض إجراءات الأمان'),
+    'نمایش حقوق کاربر': ('Show user rights', 'عرض حقوق المستخدم'),
+    'نمایش توضیحات تکمیلی': ('Show additional notes', 'عرض الملاحظات الإضافية'),
+    'برچسب حریم خصوصی': ('Privacy badge', 'شارة الخصوصية'),
+    'برچسب\u200cهای حریم خصوصی': ('Privacy badges', 'شارات الخصوصية'),
+    'کارت داده': ('Data card', 'بطاقة بيانات'),
+    'کارت\u200cهای داده': ('Data cards', 'بطاقات البيانات'),
+    'اقدام امنیتی': ('Security measure', 'إجراء أمني'),
+    'اقدامات امنیتی': ('Security measures', 'إجراءات الأمان'),
+    'حق کاربر': ('User right', 'حق المستخدم'),
+    'حقوق کاربر': ('User rights', 'حقوق المستخدم'),
+    'توضیح تکمیلی': ('Additional note', 'ملاحظة إضافية'),
+    'توضیحات تکمیلی': ('Additional notes', 'ملاحظات إضافية'),
+})
+
+# --- faq page
+TEXTS.update({
+    'صفحهٔ سؤالات متداول': ('FAQ page', 'صفحة الأسئلة الشائعة'),
+    'نمایش کادر تماس کنار سؤالات': ('Show the contact card beside the questions', 'عرض بطاقة التواصل بجانب الأسئلة'),
+    'عنوان کادر تماس': ('Contact card title', 'عنوان بطاقة التواصل'),
+    'متن کادر تماس': ('Contact card text', 'نص بطاقة التواصل'),
+    'متن دکمهٔ کادر': ('Card button text', 'نص زر البطاقة'),
+    'آدرس دکمهٔ کادر': ('Card button link', 'رابط زر البطاقة'),
+    'کادر تماس': ('Contact card', 'بطاقة التواصل'),
+    'پرسش و پاسخ': ('Question and answer', 'سؤال وجواب'),
+    'پرسش\u200cها و پاسخ\u200cها': ('Questions and answers', 'الأسئلة والأجوبة'),
+})
+
+# --- contact page
+TEXTS.update({
+    'صفحهٔ تماس با ما': ('Contact page', 'صفحة اتصل بنا'),
+    'نمایش کادرهای اطلاعات تماس': ('Show the contact information boxes', 'عرض مربعات معلومات الاتصال'),
+    'نمایش نقشه': ('Show the map', 'عرض الخريطة'),
+    'آدرس نقشه': ('Map address', 'عنوان الخريطة'),
+    'در گوگل\u200cمپ: اشتراک\u200cگذاری › جاسازی نقشه، و فقط آدرس داخل src را اینجا بگذارید. خالی = نقشه نمایش داده نمی\u200cشود.': ('In Google Maps: Share › Embed a map, and paste only the address inside src. Empty = no map.', 'في خرائط Google: مشاركة › تضمين خريطة، والصق العنوان داخل src فقط. فارغ = بلا خريطة.'),
+    'نمایش فرم پیام': ('Show the message form', 'عرض نموذج الرسالة'),
+    'عنوان فرم': ('Form title', 'عنوان النموذج'),
+    'پیام تماس': ('Contact message', 'رسالة اتصال'),
+    'پیام\u200cهای تماس': ('Contact messages', 'رسائل الاتصال'),
+    'پیام تماس جدید': ('New contact messages', 'رسائل اتصال جديدة'),
+    'جدید': ('New', 'جديدة'),
+    'خوانده\u200cشده': ('Read', 'مقروءة'),
+    'پاسخ داده\u200cشده': ('Answered', 'تم الرد'),
+    'خوانده شد': ('Mark read', 'تحديد كمقروءة'),
+    'پاسخ داده شد': ('Mark answered', 'تحديد كمُجابة'),
+    'موضوع': ('Subject', 'الموضوع'),
+    'متن پیام': ('Message', 'نص الرسالة'),
+    'زمان ارسال': ('Sent at', 'وقت الإرسال'),
+    'پیام': ('Message', 'الرسالة'),
+})

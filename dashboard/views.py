@@ -37,6 +37,7 @@ from analytics.reports import RANGES, build_report
 from localdates.calendars import format_date
 
 from . import audit
+from .models import ContactMessage
 from .langtabs import TAB_LABELS, TAB_LANGS, arrange_sections, split, strip_language_note
 from .panel_i18n import LANGUAGE_COOKIE, PANEL_LANGUAGES, t
 from .registry import GROUPS, LABELS, REGISTRY, Resource
@@ -334,6 +335,9 @@ def home(request):
         ("bi-chat-square-heart", t("نظر در انتظار تایید"), Review.objects.filter(status=Review.Status.PENDING).count(), "reviews"),
     ]
     recent = Order.objects.select_related("source")[:8]
+    inbox = REGISTRY["contact-messages"]
+    if can(request.user, inbox, "view") or can(request.user, inbox, "change"):
+        tiles.append(("bi-inbox", t("پیام تماس جدید"), ContactMessage.objects.filter(status="new").count(), inbox.key))
     if not can_orders:      # revenue and customer names are not for every staff member
         tiles = [tile for tile in tiles if tile[3] != "orders"]
         revenue, chart, channels, recent = [], [], [], []

@@ -93,6 +93,17 @@ class CheckoutForm(forms.ModelForm):
                 label=_("Payment gateway (for online payment)"), required=False,
                 choices=[(str(g.pk), g.customer_name) for g in gateways], widget=forms.Select,
             )
+        # Persian checkout: only name, phone, address and note are shown, and only the phone is mandatory.
+        # Other languages keep the full form.
+        if self.shipping_language == "fa":
+            for name in ("last_name", "email", "country", "province", "city", "address_line2", "postal_code"):
+                del self.fields[name]
+            self.fields["first_name"].required = False
+            self.fields["address"].required = False
+            self.fields["address"].widget.attrs["placeholder"] = "استان و شهر خود را نیز قید کنید"
+        else:
+            for name in ("first_name", "last_name", "province", "city", "address"):
+                self.fields[name].required = True
         for name, field in self.fields.items():
             css = "form-select" if isinstance(field.widget, forms.Select) else "form-control"
             field.widget.attrs.setdefault("class", css)
@@ -119,7 +130,9 @@ class CheckoutForm(forms.ModelForm):
             method = self.fields["shipping_method"].queryset.first()
         if method is None:
             raise forms.ValidationError(_("No shipping method is available for this currency and language."))
-        country = (self.cleaned_data.get("country") or "").strip().upper()
+        # The Persian form has no country field: apply the shipping zone rules for Iran.
+        default_country = "IR" if self.shipping_language == "fa" else ""
+        country = (self.cleaned_data.get("country") or default_country).strip().upper()
         if not method.eligible(self.shipping_language, self.shipping_currency, country):
             raise forms.ValidationError(_("This shipping method is not available for the selected destination."))
         if method.quote(self.shipping_currency, self.merchandise_total) is None:

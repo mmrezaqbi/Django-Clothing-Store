@@ -51,7 +51,10 @@ class ShippingCheckoutTests(TestCase):
         self.assertEqual((order.shipping_cost, order.total), (Decimal("0"), Decimal("1600")))
 
     def test_destination_restriction_is_checked_server_side(self):
-        response = self.checkout({"country": "OM"})
+        # The Persian form has no country field, so the destination is Iran.
+        self.method.countries = "OM"
+        self.method.save()
+        response = self.checkout()
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Order.objects.count(), 0)
         self.assertIn("shipping_method", response.context["form"].errors)

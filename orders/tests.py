@@ -1,3 +1,4 @@
+from orders.forms import CheckoutForm
 from datetime import date
 from decimal import Decimal
 
@@ -376,3 +377,26 @@ class CurrencyOrderTests(TestCase):
     def test_currency_switch_rejects_external_redirect(self):
         r = self.client.post("/currency/", {"currency": "KWD", "next": "https://evil.com/"})
         self.assertRedirects(r, "/", fetch_redirect_response=False)
+
+
+class CheckoutRequiredFieldsTests(TestCase):
+    def test_persian_checkout_requires_only_the_phone(self):
+        form = CheckoutForm({"payment_method": "online"}, shipping_language="fa")
+        form.is_valid()
+        self.assertIn("phone", form.errors)
+        for name in ("first_name", "last_name", "country", "province", "city", "address", "email", "postal_code"):
+            self.assertNotIn(name, form.errors)
+
+    def test_persian_checkout_shows_only_four_customer_fields(self):
+        form = CheckoutForm(shipping_language="fa")
+        self.assertEqual(
+            set(form.fields) - {"shipping_method", "payment_method", "gateway"},
+            {"first_name", "phone", "address", "note"},
+        )
+        self.assertEqual(form.fields["address"].widget.attrs["placeholder"], "استان و شهر خود را نیز قید کنید")
+
+    def test_other_languages_keep_required_fields(self):
+        form = CheckoutForm({}, shipping_language="en")
+        form.is_valid()
+        for name in ("first_name", "last_name", "phone", "country", "province", "city", "address"):
+            self.assertIn(name, form.errors)

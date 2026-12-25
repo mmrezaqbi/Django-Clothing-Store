@@ -132,17 +132,17 @@ class Order(models.Model):
     stock_restored = models.BooleanField("موجودی بازگردانده شد", default=False, editable=False)
 
     # --- Customer & shipping ---------------------------------------------
-    first_name = models.CharField("نام", max_length=80)
-    last_name = models.CharField("نام خانوادگی", max_length=80)
+    first_name = models.CharField("نام", max_length=80, blank=True)
+    last_name = models.CharField("نام خانوادگی", max_length=80, blank=True)
     phone = models.CharField(
         "تلفن همراه", max_length=20,
         validators=[RegexValidator(r"^\+?[0-9\s\-]{7,20}$", "شماره تلفن معتبر نیست.")],
     )
     email = models.EmailField("ایمیل", blank=True)
     country = models.CharField("کشور", max_length=2, default="IR")
-    province = models.CharField("استان", max_length=80)
-    city = models.CharField("شهر", max_length=80)
-    address = models.CharField("آدرس", max_length=255)
+    province = models.CharField("استان", max_length=80, blank=True)
+    city = models.CharField("شهر", max_length=80, blank=True)
+    address = models.CharField("آدرس", max_length=255, blank=True)
     address_line2 = models.CharField("پلاک / واحد", max_length=120, blank=True)
     postal_code = models.CharField("کد پستی", max_length=20, blank=True)
     note = models.TextField("توضیحات مشتری", blank=True)
